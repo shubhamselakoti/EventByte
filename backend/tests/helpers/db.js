@@ -49,4 +49,15 @@ async function disconnect() {
   }
 }
 
-module.exports = { connect, clearDatabase, disconnect };
+/**
+ * Register the standard database lifecycle for a test file:
+ * one server per file, an empty database before every test, clean shutdown at the end.
+ * Call it once at the top level of any test file that touches MongoDB.
+ */
+function useTestDatabase() {
+  beforeAll(connect);
+  afterEach(clearDatabase);
+  afterAll(disconnect);
+}
+
+module.exports = { connect, clearDatabase, disconnect, useTestDatabase };
