@@ -30,6 +30,9 @@ const TEST_CONNECTION_OPTIONS = {
 async function connect() {
   mongoServer = await MongoMemoryServer.create();
   await mongoose.connect(mongoServer.getUri(), TEST_CONNECTION_OPTIONS);
+  // Wait until every model's indexes (e.g. the unique email index) are built,
+  // so tests that depend on them never race MongoDB's background index build.
+  await Promise.all(Object.values(mongoose.models).map((model) => model.init()));
 }
 
 /** Remove all documents so every test starts from an empty database. */
