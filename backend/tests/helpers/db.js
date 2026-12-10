@@ -5,15 +5,31 @@
  * mongod binary), so integration tests exercise genuine database behaviour
  * such as unique indexes, without touching the development database.
  */
+const os = require('os');
 const mongoose = require('mongoose');
 const { MongoMemoryServer } = require('mongodb-memory-server');
 
 let mongoServer;
 
+/**
+ * Connection options for tests.
+ *
+ * MongoDB driver 7.6+ loads Node's `os` module with a dynamic import() to build
+ * its connection handshake. Jest's CommonJS sandbox silently rejects that import,
+ * so the handshake is incomplete and the server refuses the connection with
+ * "Missing required sub-document 'driver' in the client metadata document".
+ * Passing `os` explicitly skips the dynamic import. Only tests need this;
+ * the app runs in plain Node and connects normally.
+ * Upstream issue: https://jira.mongodb.org/browse/NODE-7832
+ */
+const TEST_CONNECTION_OPTIONS = {
+  runtimeAdapters: { os },
+};
+
 /** Start the throwaway server and connect Mongoose to it. */
 async function connect() {
   mongoServer = await MongoMemoryServer.create();
-  await mongoose.connect(mongoServer.getUri());
+  await mongoose.connect(mongoServer.getUri(), TEST_CONNECTION_OPTIONS);
 }
 
 /** Remove all documents so every test starts from an empty database. */
