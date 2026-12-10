@@ -9,6 +9,7 @@ const registerSchema = z.object({
   email: z
     .string({ error: 'Email is required' })
     .trim()
+    .toLowerCase()
     .pipe(z.email('Invalid email address')),
   password: z
     .string({ error: 'Password is required' })

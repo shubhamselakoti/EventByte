@@ -4,12 +4,16 @@
  */
 const bcrypt = require('bcryptjs');
 const User = require('../models/User');
+const AppError = require('../utils/AppError');
 
 /**
  * bcrypt cost factor: each +1 doubles the hashing time.
  * 10 is a widely used balance between security and speed.
  */
 const SALT_ROUNDS = 10;
+
+/** MongoDB's error code when an insert violates a unique index. */
+const MONGO_DUPLICATE_KEY_ERROR = 11000;
 
 /**
  * Convert a user document into the safe shape we send to clients.
@@ -24,11 +28,24 @@ function toPublicUser(user) {
   };
 }
 
-/** Create a new user account with a hashed password and return its public representation. */
+/**
+ * Create a new user account with a hashed password and return its public representation.
+ * Throws a 409 AppError if the email is already registered.
+ */
 async function registerUser({ name, email, password }) {
   const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
-  const user = await User.create({ name, email, password: hashedPassword });
-  return toPublicUser(user);
+
+  try {
+    const user = await User.create({ name, email, password: hashedPassword });
+    return toPublicUser(user);
+  } catch (err) {
+    // The unique index on email is the single source of truth for duplicates.
+    // Relying on it (instead of "check, then insert") is race-free.
+    if (err.code === MONGO_DUPLICATE_KEY_ERROR) {
+      throw new AppError(409, 'EMAIL_ALREADY_EXISTS', 'An account with this email already exists');
+    }
+    throw err;
+  }
 }
 
 module.exports = { registerUser };
