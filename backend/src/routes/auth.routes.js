@@ -3,9 +3,11 @@
  */
 const { Router } = require('express');
 const authController = require('../controllers/auth.controller');
+const validate = require('../middleware/validate');
+const { registerSchema } = require('../validators/auth.validators');
 
 const router = Router();
 
-router.post('/register', authController.register);
+router.post('/register', validate(registerSchema), authController.register);
 
 module.exports = router;

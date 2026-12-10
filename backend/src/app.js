@@ -5,11 +5,15 @@
  */
 const express = require('express');
 const authRoutes = require('./routes/auth.routes');
+const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
 
 app.use(express.json()); // parse JSON request bodies
 
 app.use('/api/auth', authRoutes);
+
+// Must be registered after all routes so it receives their errors
+app.use(errorHandler);
 
 module.exports = app;
