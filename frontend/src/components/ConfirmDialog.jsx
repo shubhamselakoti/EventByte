@@ -14,6 +14,11 @@ import { createPortal } from 'react-dom';
 
 /** Everything inside the dialog that can take keyboard focus. */
 const FOCUSABLE = 'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled)';
+/** Confirm button colours: red for things that cannot be undone, blue for ordinary actions. */
+const CONFIRM_TONES = {
+  danger: 'bg-alert hover:brightness-90',
+  primary: 'bg-cobalt hover:bg-cobalt-deep',
+};
 
 export function ConfirmDialog({
   open,
@@ -22,6 +27,7 @@ export function ConfirmDialog({
   confirmLabel = 'Confirm',
   cancelLabel = 'Cancel',
   busy = false,
+  tone = 'danger',
   busyLabel = 'Working…',
   error,
   onConfirm,
@@ -96,6 +102,7 @@ export function ConfirmDialog({
         className="relative w-full max-w-md rounded-3xl bg-white p-8 shadow-[0_24px_60px_-20px_rgb(20_20_43/0.6)]"
       >
         <form
+            noValidate
           onSubmit={(event) => {
             event.preventDefault();
             onConfirm();
@@ -127,7 +134,7 @@ export function ConfirmDialog({
             <button
               type="submit"
               disabled={busy}
-              className="rounded-xl bg-alert px-5 py-2.5 font-semibold text-white transition hover:brightness-90 disabled:cursor-not-allowed disabled:opacity-60"
+                className={`rounded-xl px-5 py-2.5 font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-60 ${CONFIRM_TONES[tone]}`}
             >
               {busy ? busyLabel : confirmLabel}
             </button>
