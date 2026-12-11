@@ -33,4 +33,15 @@ function loginUser(overrides = {}) {
     .send({ email, password, ...overrides });
 }
 
-module.exports = { validRegistration, registerUser, loginUser };
+/**
+ * Register the valid user (with optional overrides), log them in, and return { token, user }.
+ * Use it in tests that need an authenticated request.
+ */
+async function registerAndLogin(overrides = {}) {
+  const { email, password } = { ...validRegistration, ...overrides };
+  await registerUser(overrides);
+  const res = await loginUser({ email, password });
+  return res.body;
+}
+
+module.exports = { validRegistration, registerUser, loginUser, registerAndLogin };
