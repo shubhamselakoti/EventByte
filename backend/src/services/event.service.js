@@ -7,7 +7,7 @@ const AppError = require('../utils/AppError');
 const { isDuplicateKeyError } = require('../utils/mongoErrors');
 const { eventNotFound } = require('../utils/errors');
 const toPublicEvent = require('../utils/toPublicEvent');
-
+const Booking = require('../models/Booking');
 
 /** The error for an event code that another event already uses. */
 function eventCodeTaken(eventCode) {
@@ -115,11 +115,22 @@ async function updateEvent(id, changes) {
   }
 }
 
-/** Delete an event. Throws 404 if no event has this id. */
+/**
+ * Delete an event. Throws 404 if no event has this id, and 409 while anyone still
+ * holds a confirmed booking for it. Cancelled bookings stay as history.
+ */
 async function deleteEvent(id) {
-  await requireEvent(id, () => Event.findByIdAndDelete(id));
-}
+  await requireEvent(id, () => Event.findById(id));
 
+  if (await Booking.exists({ event: id, status: 'confirmed' })) {
+    throw new AppError(
+      409,
+      'EVENT_HAS_BOOKINGS',
+      'This event has confirmed bookings and cannot be deleted. Cancel them first.'
+    );
+  }
+  await Event.deleteOne({ _id: id });
+}
 /**
  * Add seats to an event, raising both total and available seats.
  * Uses MongoDB's atomic $inc, so simultaneous additions are all counted
