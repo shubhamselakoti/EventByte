@@ -30,6 +30,7 @@ vi.mock('./services/bookingsApi', () => ({
 }));
 
 const asha = { id: '1', name: 'Asha Verma', role: 'user' };
+const admin = { id: '2', name: 'Site Admin', role: 'admin' };
 
 /** Render the whole app at a URL as a given visitor. */
 function renderApp(path, user = null) {
@@ -121,5 +122,40 @@ describe('App routing', () => {
     renderApp('/booking-confirmed', asha);
 
     expect(await screen.findByRole('heading', { level: 1, name: 'My bookings' })).toBeInTheDocument();
+  });
+
+    describe('admin area', () => {
+    it('shows the dashboard to an admin', async () => {
+      renderApp('/admin', admin);
+
+      expect(await screen.findByRole('heading', { level: 1, name: 'Manage events' })).toBeInTheDocument();
+    });
+
+    it('shows the create and edit forms to an admin', async () => {
+      renderApp('/admin/events/new', admin);
+      expect(await screen.findByRole('heading', { level: 1, name: 'Create event' })).toBeInTheDocument();
+    });
+
+    it('shows the edit form for an existing event to an admin', async () => {
+      renderApp('/admin/events/e1/edit', admin);
+
+      expect(await screen.findByRole('heading', { level: 1, name: 'Edit event' })).toBeInTheDocument();
+    });
+
+    it.each(['/admin', '/admin/events/new', '/admin/events/e1/edit'])(
+      'keeps a normal user out of %s, sending them to the events page',
+      async (path) => {
+        renderApp(path, asha);
+
+        expect(await screen.findByRole('heading', { level: 1, name: 'Events' })).toBeInTheDocument();
+        expect(screen.queryByRole('heading', { name: 'Manage events' })).not.toBeInTheDocument();
+      }
+    );
+
+    it('asks a visitor to log in before the admin area', () => {
+      renderApp('/admin');
+
+      expect(screen.getByRole('heading', { name: 'Log in' })).toBeInTheDocument();
+    });
   });
 });
