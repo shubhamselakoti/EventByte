@@ -5,6 +5,7 @@
 const bcrypt = require('bcryptjs');
 const User = require('../models/User');
 const AppError = require('../utils/AppError');
+const { isDuplicateKeyError } = require('../utils/mongoErrors');
 const { signToken } = require('../utils/token');
 const toPublicUser = require('../utils/toPublicUser');
 
@@ -13,9 +14,6 @@ const toPublicUser = require('../utils/toPublicUser');
  * 10 is a widely used balance between security and speed.
  */
 const SALT_ROUNDS = 10;
-
-/** MongoDB's error code when an insert violates a unique index. */
-const MONGO_DUPLICATE_KEY_ERROR = 11000;
 
 /**
  * Create a new user account with a hashed password and return its public representation.
@@ -30,7 +28,7 @@ async function registerUser({ name, email, password }) {
   } catch (err) {
     // The unique index on email is the single source of truth for duplicates.
     // Relying on it (instead of "check, then insert") is race-free.
-    if (err.code === MONGO_DUPLICATE_KEY_ERROR) {
+    if (isDuplicateKeyError(err)) {
       throw new AppError(409, 'EMAIL_ALREADY_EXISTS', 'An account with this email already exists');
     }
     throw err;

@@ -3,10 +3,10 @@
  */
 const Event = require('../models/Event');
 const AppError = require('../utils/AppError');
+const { isDuplicateKeyError } = require('../utils/mongoErrors');
 const toPublicEvent = require('../utils/toPublicEvent');
 
-/** MongoDB's error code when an insert violates a unique index. */
-const MONGO_DUPLICATE_KEY_ERROR = 11000;
+
 
 /**
  * Create an event. Every seat is available until tickets are booked.
@@ -27,7 +27,7 @@ async function createEvent({ eventCode, name, venue, category, date, ticketPrice
     return toPublicEvent(event);
   } catch (err) {
     // The unique index on eventCode is the source of truth, so this is race-free
-    if (err.code === MONGO_DUPLICATE_KEY_ERROR) {
+    if (isDuplicateKeyError(err)) {
       throw new AppError(409, 'EVENT_CODE_ALREADY_EXISTS', `Event code ${eventCode} is already in use`);
     }
     throw err;
