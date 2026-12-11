@@ -6,6 +6,7 @@ const bcrypt = require('bcryptjs');
 const User = require('../models/User');
 const AppError = require('../utils/AppError');
 const { signToken } = require('../utils/token');
+const toPublicUser = require('../utils/toPublicUser');
 
 /**
  * bcrypt cost factor: each +1 doubles the hashing time.
@@ -15,19 +16,6 @@ const SALT_ROUNDS = 10;
 
 /** MongoDB's error code when an insert violates a unique index. */
 const MONGO_DUPLICATE_KEY_ERROR = 11000;
-
-/**
- * Convert a user document into the safe shape we send to clients.
- * Picking fields explicitly means the password can never leak by accident.
- */
-function toPublicUser(user) {
-  return {
-    id: user._id.toString(),
-    name: user.name,
-    email: user.email,
-    role: user.role,
-  };
-}
 
 /**
  * Create a new user account with a hashed password and return its public representation.
@@ -51,10 +39,6 @@ async function registerUser({ name, email, password }) {
 
 /**
  * Log a user in and return a signed token plus their public details.
- * NOTE: credentials are not checked yet; the next test cycle drives that.
- */
-/**
- * Log a user in and return a signed token plus their public details.
  * Throws the same 401 for an unknown email and a wrong password, so the
  * response never reveals which emails are registered.
  */
@@ -69,4 +53,4 @@ async function loginUser({ email, password }) {
   return { token: signToken(user), user: toPublicUser(user) };
 }
 
-module.exports = { registerUser, loginUser, toPublicUser };
+module.exports = { registerUser, loginUser };

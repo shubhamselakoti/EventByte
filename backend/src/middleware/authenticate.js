@@ -7,8 +7,7 @@
 const User = require('../models/User');
 const AppError = require('../utils/AppError');
 const { verifyToken } = require('../utils/token');
-const { toPublicUser } = require('../services/auth.service');
-
+const toPublicUser = require('../utils/toPublicUser');
 const BEARER_PREFIX = 'Bearer ';
 
 async function authenticate(req, res, next) {
