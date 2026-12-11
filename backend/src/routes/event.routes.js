@@ -7,7 +7,11 @@ const eventController = require('../controllers/event.controller');
 const authenticate = require('../middleware/authenticate');
 const authorize = require('../middleware/authorize');
 const validate = require('../middleware/validate');
-const { createEventSchema, searchEventsQuerySchema } = require('../validators/event.validators');
+const {
+  createEventSchema,
+  updateEventSchema,
+  searchEventsQuerySchema,
+} = require('../validators/event.validators');
 
 const router = Router();
 
@@ -15,5 +19,5 @@ router.use(authenticate);
 router.get('/', eventController.list);
 router.get('/search', validate(searchEventsQuerySchema, 'query'), eventController.search);
 router.post('/', authorize('admin'), validate(createEventSchema), eventController.create);
-
+router.put('/:id', authorize('admin'), validate(updateEventSchema), eventController.update);
 module.exports = router;

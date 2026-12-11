@@ -1,6 +1,8 @@
 /**
  * Event business logic.
  */
+const mongoose = require('mongoose');
+
 const Event = require('../models/Event');
 const AppError = require('../utils/AppError');
 const { isDuplicateKeyError } = require('../utils/mongoErrors');
@@ -75,4 +77,28 @@ async function searchEvents({ name, venue, category, dateFrom, dateTo, minPrice,
   };
 }
 
-module.exports = { createEvent, listUpcomingEvents, searchEvents };
+/**
+ * Update an event's details and return the updated event.
+ * Throws 404 if no event has this id, and 409 if the new code belongs to another event.
+ */
+async function updateEvent(id, changes) {
+  // A malformed id cannot match any event, so treat it as "not found"
+  if (!mongoose.isValidObjectId(id)) {
+    throw new AppError(404, 'EVENT_NOT_FOUND', 'Event not found');
+  }
+
+  try {
+    const event = await Event.findByIdAndUpdate(id, changes, { returnDocument: 'after', runValidators: true });
+    if (!event) {
+      throw new AppError(404, 'EVENT_NOT_FOUND', 'Event not found');
+    }
+    return toPublicEvent(event);
+  } catch (err) {
+    if (isDuplicateKeyError(err)) {
+      throw new AppError(409, 'EVENT_CODE_ALREADY_EXISTS', `Event code ${changes.eventCode} is already in use`);
+    }
+    throw err;
+  }
+}
+
+module.exports = { createEvent, listUpcomingEvents, searchEvents, updateEvent };

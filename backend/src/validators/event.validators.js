@@ -11,8 +11,9 @@ function requiredText(label) {
   return z.string({ error: `${label} is required` }).trim().min(1, `${label} is required`);
 }
 
-const createEventSchema = z.object({
-    eventCode: requiredText('Event code').toUpperCase(),
+/** Rules for every field an admin can set on an event. */
+const eventFields = {
+  eventCode: requiredText('Event code').toUpperCase(),
   name: requiredText('Name'),
   venue: requiredText('Venue'),
   category: z.enum(EVENT_CATEGORIES, {
@@ -29,7 +30,24 @@ const createEventSchema = z.object({
     .number({ error: 'Total seats is required and must be a number' })
     .int('Total seats must be a whole number')
     .min(1, 'Total seats must be at least 1'),
-});
+};
+
+const createEventSchema = z.object(eventFields);
+
+/**
+ * Updates may change any subset of fields except seat counts, which change only
+ * through add-seats (admins) and bookings. Unknown fields are rejected, not ignored,
+ * so an admin is never misled into thinking seats were changed.
+ */
+const { totalSeats, ...updatableFields } = eventFields;
+const updateEventSchema = z
+  .strictObject(updatableFields, {
+    error: 'This field cannot be changed here (use add-seats to add seats)',
+  })
+  .partial()
+  .refine((changes) => Object.keys(changes).length > 0, {
+    message: 'Provide at least one field to update',
+  });
 
 /** An optional, non-negative price from a query string (query values arrive as text). */
 function optionalPrice(label) {
@@ -72,4 +90,9 @@ const searchEventsQuerySchema = z
     path: ['dateFrom'],
   });
 
-module.exports = { EVENT_CATEGORIES, createEventSchema, searchEventsQuerySchema };
+module.exports = {
+  EVENT_CATEGORIES,
+  createEventSchema,
+  updateEventSchema,
+  searchEventsQuerySchema,
+};
