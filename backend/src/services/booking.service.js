@@ -88,10 +88,25 @@ async function listUserBookings(userId) {
 
 /**
  * Cancel a booking and return its tickets to the event's available seats.
- * NOTE: business rules and concurrency safety are added by the next test cycles.
+ * Throws 404 unless the booking exists AND belongs to this user, and 409 if it
+ * is already cancelled or its event has started.
+ * NOTE: not yet safe against simultaneous cancellations; the next test cycle drives that.
  */
 async function cancelBooking(userId, bookingId) {
-  const booking = await Booking.findById(bookingId).populate('event');
+  // Looking up by owner too makes other people's bookings indistinguishable from missing ones
+  const booking = mongoose.isValidObjectId(bookingId)
+    ? await Booking.findOne({ _id: bookingId, user: userId }).populate('event')
+    : null;
+  if (!booking) {
+    throw new AppError(404, 'BOOKING_NOT_FOUND', 'Booking not found');
+  }
+  if (booking.status === 'cancelled') {
+    throw new AppError(409, 'BOOKING_ALREADY_CANCELLED', 'This booking has already been cancelled');
+  }
+  if (booking.event.date <= new Date()) {
+    throw new AppError(409, 'EVENT_ALREADY_STARTED', 'This event has already started');
+  }
+
   booking.status = 'cancelled';
   await booking.save();
   await Event.updateOne({ _id: booking.event._id }, { $inc: { availableSeats: booking.tickets } });
