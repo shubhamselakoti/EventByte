@@ -16,6 +16,7 @@ function renderNavbar(user, logout = vi.fn()) {
         <Navbar />
         <Routes>
           <Route path="/events" element={<p>Events page</p>} />
+            <Route path="/my-bookings" element={<p>My bookings page</p>} />
           <Route path="/login" element={<p>Login page</p>} />
         </Routes>
       </MemoryRouter>
