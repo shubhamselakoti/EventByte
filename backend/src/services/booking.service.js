@@ -86,4 +86,16 @@ async function listUserBookings(userId) {
   return bookings.map(toPublicBooking);
 }
 
-module.exports = { bookTickets, listUserBookings };
+/**
+ * Cancel a booking and return its tickets to the event's available seats.
+ * NOTE: business rules and concurrency safety are added by the next test cycles.
+ */
+async function cancelBooking(userId, bookingId) {
+  const booking = await Booking.findById(bookingId).populate('event');
+  booking.status = 'cancelled';
+  await booking.save();
+  await Event.updateOne({ _id: booking.event._id }, { $inc: { availableSeats: booking.tickets } });
+  return toPublicBooking(booking);
+}
+
+module.exports = { bookTickets, listUserBookings, cancelBooking };
