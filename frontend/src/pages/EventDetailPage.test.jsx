@@ -179,6 +179,7 @@ describe('EventDetailPage', () => {
       expect(screen.getByRole('button', { name: 'Sold out' })).toBeDisabled();
       expect(screen.getByText('There are no seats left for this event.')).toBeInTheDocument();
       expect(screen.queryByRole('group', { name: 'Tickets' })).not.toBeInTheDocument();
+        expect(screen.queryByTestId('booking-total')).not.toBeInTheDocument();
     });
 
     it('disables booking for an event that has already started and says why', async () => {
@@ -189,6 +190,7 @@ describe('EventDetailPage', () => {
       expect(screen.getByRole('button', { name: 'Already started' })).toBeDisabled();
       expect(screen.getByText('This event has already started, so it can no longer be booked.')).toBeInTheDocument();
       expect(screen.queryByRole('group', { name: 'Tickets' })).not.toBeInTheDocument();
+            expect(screen.queryByTestId('booking-total')).not.toBeInTheDocument();
     });
   });
 
