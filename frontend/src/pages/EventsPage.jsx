@@ -5,8 +5,8 @@
 export function EventsPage() {
   return (
     <section>
-      <h1 className="text-2xl font-bold text-slate-900">Events</h1>
-      <p className="mt-2 text-slate-500">Upcoming events will appear here.</p>
+      <h1 className="text-3xl font-extrabold">Events</h1>
+      <p className="mt-2 text-ink-soft">Upcoming events will appear here.</p>
     </section>
   );
 }

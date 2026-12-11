@@ -5,7 +5,7 @@
 export function ErrorAlert({ message }) {
   if (!message) return null;
   return (
-    <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+    <div role="alert" className="rounded-xl border-2 border-alert/30 bg-alert/5 px-4 py-3 text-sm font-medium text-alert">
       {message}
     </div>
   );

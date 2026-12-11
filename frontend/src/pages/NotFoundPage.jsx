@@ -2,19 +2,32 @@
  * Shown for any address the app does not know.
  */
 import { Link } from 'react-router-dom';
+import { Ticket } from '../components/Ticket';
 
 export function NotFoundPage() {
   return (
-    <div className="py-16 text-center">
-      <p className="text-6xl font-bold text-indigo-600">404</p>
-      <h1 className="mt-4 text-2xl font-bold text-slate-900">Page not found</h1>
-      <p className="mt-2 text-slate-500">The page you are looking for does not exist or has moved.</p>
-      <Link
-        to="/events"
-        className="mt-6 inline-block rounded-lg bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700"
+    <div className="mx-auto max-w-2xl py-10">
+      <Ticket
+        stubClassName="bg-stub md:w-44"
+        stub={
+          <div className="flex h-full items-center justify-center p-6">
+            <p className="font-display text-6xl font-extrabold">404</p>
+          </div>
+        }
       >
-        Back to events
-      </Link>
+        <div className="p-8 sm:p-10">
+          <h1 className="text-3xl font-extrabold">Page not found</h1>
+          <p className="mt-3 max-w-sm text-ink-soft">
+            This ticket does not lead anywhere. The page you are looking for does not exist or has moved.
+          </p>
+          <Link
+            to="/events"
+            className="mt-6 inline-flex rounded-xl bg-cobalt px-5 py-3 font-semibold text-white transition hover:bg-cobalt-deep"
+          >
+            Back to events
+          </Link>
+        </div>
+      </Ticket>
     </div>
   );
 }

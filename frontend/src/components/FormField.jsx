@@ -11,7 +11,7 @@ export function FormField({ label, error, type = 'text', ...inputProps }) {
 
   return (
     <div>
-      <label htmlFor={id} className="mb-1 block text-sm font-medium text-slate-700">
+      <label htmlFor={id} className="mb-1.5 block text-sm font-semibold text-ink">
         {label}
       </label>
       <input
@@ -19,15 +19,15 @@ export function FormField({ label, error, type = 'text', ...inputProps }) {
         type={type}
         aria-invalid={error ? 'true' : 'false'}
         aria-describedby={error ? errorId : undefined}
-        className={`block w-full rounded-lg border px-3 py-2 text-slate-900 shadow-sm outline-none transition focus:ring-2 ${
+        className={`block w-full rounded-xl border-2 bg-white px-4 py-2.5 text-ink outline-none transition placeholder:text-ink-soft/60 focus:ring-4 ${
           error
-            ? 'border-red-400 focus:ring-red-200'
-            : 'border-slate-300 focus:border-indigo-500 focus:ring-indigo-200'
+            ? 'border-alert focus:border-alert focus:ring-alert/20'
+            : 'border-mist focus:border-cobalt focus:ring-cobalt/20'
         }`}
         {...inputProps}
       />
       {error && (
-        <p id={errorId} className="mt-1 text-sm text-red-600">
+        <p id={errorId} className="mt-1.5 text-sm font-medium text-alert">
           {error}
         </p>
       )}
