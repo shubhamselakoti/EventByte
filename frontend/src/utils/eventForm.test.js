@@ -146,4 +146,14 @@ describe('toUpdatePayload', () => {
   it('never sends the number of seats', () => {
     expect(toUpdatePayload({ ...filled, totalSeats: '500' }, filled)).toEqual({});
   });
+    it('sends the new event code, as typed but trimmed, when it really changes', () => {
+    expect(toUpdatePayload({ ...filled, eventCode: ' new-code ' }, filled)).toEqual({ eventCode: 'new-code' });
+  });
+
+  it('sends a changed venue and category', () => {
+    expect(toUpdatePayload({ ...filled, venue: ' Town Hall ', category: 'theatre' }, filled)).toEqual({
+      venue: 'Town Hall',
+      category: 'theatre',
+    });
+  });
 });
