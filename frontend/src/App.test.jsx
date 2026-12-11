@@ -4,15 +4,29 @@ import { MemoryRouter } from 'react-router-dom';
 import { AuthContext } from './context/authContext';
 import App from './App';
 
-// The events page loads events on arrival; give it an empty answer instead of a real request
+// The pages load their data on arrival; give them canned answers instead of real requests
 vi.mock('./services/eventsApi', () => ({
   eventsApi: {
     search: vi.fn().mockResolvedValue({
       events: [],
       pagination: { page: 1, limit: 9, total: 0, totalPages: 1 },
     }),
-    get: vi.fn(),
+    get: vi.fn().mockResolvedValue({
+      id: 'e1',
+      eventCode: 'ROCK-2027',
+      name: 'Rock Night',
+      venue: 'City Arena',
+      category: 'concert',
+      date: '2099-03-14T14:00:00.000Z',
+      ticketPrice: 1500,
+      totalSeats: 100,
+      availableSeats: 50,
+    }),
+    book: vi.fn(),
   },
+}));
+vi.mock('./services/bookingsApi', () => ({
+  bookingsApi: { listMine: vi.fn().mockResolvedValue([]), cancel: vi.fn() },
 }));
 
 const asha = { id: '1', name: 'Asha Verma', role: 'user' };
@@ -78,5 +92,34 @@ describe('App routing', () => {
     renderApp('/login');
 
     expect(screen.getByRole('contentinfo')).toBeInTheDocument();
+  });
+
+    it('shows event details to a logged-in user', async () => {
+    renderApp('/events/e1', asha);
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Rock Night' })).toBeInTheDocument();
+  });
+
+  it('asks a visitor to log in before showing event details', () => {
+    renderApp('/events/e1');
+
+    expect(screen.getByRole('heading', { name: 'Log in' })).toBeInTheDocument();
+  });
+
+  it('shows My bookings to a logged-in user and asks visitors to log in first', async () => {
+    renderApp('/my-bookings', asha);
+    expect(await screen.findByRole('heading', { level: 1, name: 'My bookings' })).toBeInTheDocument();
+  });
+
+  it('asks a visitor to log in before showing their bookings', () => {
+    renderApp('/my-bookings');
+
+    expect(screen.getByRole('heading', { name: 'Log in' })).toBeInTheDocument();
+  });
+
+  it('sends someone who reaches the booking confirmation without a booking to their bookings', async () => {
+    renderApp('/booking-confirmed', asha);
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'My bookings' })).toBeInTheDocument();
   });
 });
