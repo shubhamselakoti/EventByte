@@ -6,7 +6,9 @@ const mongoose = require('mongoose');
 
 const eventSchema = new mongoose.Schema(
   {
-    eventCode: { type: String, required: true },
+    // unique: MongoDB rejects a second event with the same code, even under concurrency.
+    // uppercase + trim: ' rock-2027 ' is stored as 'ROCK-2027'.
+    eventCode: { type: String, required: true, unique: true, uppercase: true, trim: true },
     name: { type: String, required: true },
     venue: { type: String, required: true },
     category: { type: String, required: true },

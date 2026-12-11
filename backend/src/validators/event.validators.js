@@ -12,7 +12,7 @@ function requiredText(label) {
 }
 
 const createEventSchema = z.object({
-  eventCode: requiredText('Event code'),
+eventCode: requiredText('Event code').toUpperCase(),
   name: requiredText('Name'),
   venue: requiredText('Venue'),
   category: z.enum(EVENT_CATEGORIES, {
