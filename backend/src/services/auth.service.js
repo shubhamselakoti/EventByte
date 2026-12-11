@@ -5,6 +5,7 @@
 const bcrypt = require('bcryptjs');
 const User = require('../models/User');
 const AppError = require('../utils/AppError');
+const { signToken } = require('../utils/token');
 
 /**
  * bcrypt cost factor: each +1 doubles the hashing time.
@@ -48,4 +49,13 @@ async function registerUser({ name, email, password }) {
   }
 }
 
-module.exports = { registerUser };
+/**
+ * Log a user in and return a signed token plus their public details.
+ * NOTE: credentials are not checked yet; the next test cycle drives that.
+ */
+async function loginUser({ email }) {
+  const user = await User.findOne({ email });
+  return { token: signToken(user), user: toPublicUser(user) };
+}
+
+module.exports = { registerUser, loginUser };
