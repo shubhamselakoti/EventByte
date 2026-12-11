@@ -1,0 +1,9 @@
+# Netlify build settings. The site lives in the frontend/ folder of this repository.
+[build]
+  base = "frontend"
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  # Vite 8 needs Node 20.19 or newer
+  NODE_VERSION = "22"
