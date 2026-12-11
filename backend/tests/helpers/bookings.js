@@ -22,4 +22,10 @@ async function setUpEvent(overrides = {}) {
   return { adminToken, event: res.body.event };
 }
 
-module.exports = { bookTickets, setUpEvent };
+/** POST /api/bookings/:id/cancel as the holder of `token`. */
+function cancelBooking(token, bookingId) {
+  const req = request(app).post(`/api/bookings/${bookingId}/cancel`);
+  return token ? req.set('Authorization', `Bearer ${token}`) : req;
+}
+
+module.exports = { bookTickets, setUpEvent, cancelBooking };
