@@ -25,4 +25,29 @@ export const eventsApi = {
     const { data } = await api.post(`/events/${id}/book`, { tickets });
     return data.booking;
   },
+
+  // ---- Admin functions: the API rejects these for anyone who is not an admin ----
+
+  /** Create an event. Resolves to the new event. */
+  async create(payload) {
+    const { data } = await api.post('/events', payload);
+    return data.event;
+  },
+
+  /** Change some details of an event. Resolves to the updated event. */
+  async update(id, changes) {
+    const { data } = await api.put(`/events/${id}`, changes);
+    return data.event;
+  },
+
+  /** Delete an event. */
+  async remove(id) {
+    await api.delete(`/events/${id}`);
+  },
+
+  /** Add seats to an event. Resolves to the updated event. */
+  async addSeats(id, seats) {
+    const { data } = await api.post(`/events/${id}/add-seats`, { seats });
+    return data.event;
+  },
 };
