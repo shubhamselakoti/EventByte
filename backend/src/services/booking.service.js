@@ -122,7 +122,14 @@ async function cancelBooking(userId, bookingId) {
     throw bookingAlreadyCancelled();
   }
 
-  await Event.updateOne({ _id: booking.event._id }, { $inc: { availableSeats: booking.tickets } });
+    try {
+    await Event.updateOne({ _id: booking.event._id }, { $inc: { availableSeats: booking.tickets } });
+  } catch (err) {
+    // The seats could not be returned: undo the cancellation so the user can simply retry
+    await Booking.updateOne({ _id: booking._id }, { status: 'confirmed' });
+    throw err;
+  }
+
   booking.status = claimed.status;
   return toPublicBooking(booking);
 }
