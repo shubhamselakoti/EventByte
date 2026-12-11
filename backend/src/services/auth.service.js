@@ -69,4 +69,4 @@ async function loginUser({ email, password }) {
   return { token: signToken(user), user: toPublicUser(user) };
 }
 
-module.exports = { registerUser, loginUser };
+module.exports = { registerUser, loginUser, toPublicUser };

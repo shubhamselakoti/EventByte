@@ -26,4 +26,12 @@ function signToken(user) {
   });
 }
 
-module.exports = { signToken };
+/**
+ * Verify a token's signature and expiry and return its payload.
+ * Throws if the token is invalid, tampered with, or expired.
+ */
+function verifyToken(token) {
+  return jwt.verify(token, getSecret());
+}
+
+module.exports = { signToken, verifyToken };

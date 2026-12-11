@@ -14,4 +14,9 @@ async function login(req, res) {
   res.status(200).json({ token, user });
 }
 
-module.exports = { register, login };
+/** Return the user attached to the request by the authenticate middleware. */
+async function me(req, res) {
+  res.status(200).json({ user: req.user });
+}
+
+module.exports = { register, login, me };
