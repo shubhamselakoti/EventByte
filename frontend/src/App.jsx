@@ -1,14 +1,30 @@
 /**
- * Temporary placeholder used only to verify the Vite + Tailwind setup.
- * It will be replaced by the router and real pages in a later phase.
+ * The app's page map: which address shows which page, and which pages need a login.
+ * (The router and the auth provider wrap this component in main.jsx.)
  */
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { AppLayout } from './layouts/AppLayout';
+import { RequireAuth } from './components/RequireAuth';
+import { LoginPage } from './pages/LoginPage';
+import { RegisterPage } from './pages/RegisterPage';
+import { EventsPage } from './pages/EventsPage';
+import { NotFoundPage } from './pages/NotFoundPage';
+
 function App() {
   return (
-    <main className="min-h-screen flex items-center justify-center bg-slate-900">
-      <h1 className="text-3xl font-bold text-emerald-400">
-        Event Ticket Booking System — frontend ready
-      </h1>
-    </main>
+    <Routes>
+      <Route element={<AppLayout />}>
+        <Route index element={<Navigate to="/events" replace />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+
+        <Route element={<RequireAuth />}>
+          <Route path="/events" element={<EventsPage />} />
+        </Route>
+
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
   );
 }
 
