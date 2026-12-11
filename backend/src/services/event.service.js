@@ -2,13 +2,35 @@
  * Event business logic.
  */
 const mongoose = require('mongoose');
-
 const Event = require('../models/Event');
 const AppError = require('../utils/AppError');
 const { isDuplicateKeyError } = require('../utils/mongoErrors');
 const toPublicEvent = require('../utils/toPublicEvent');
 
+/** The error for an id that matches no event. */
+function eventNotFound() {
+  return new AppError(404, 'EVENT_NOT_FOUND', 'Event not found');
+}
 
+/** The error for an event code that another event already uses. */
+function eventCodeTaken(eventCode) {
+  return new AppError(409, 'EVENT_CODE_ALREADY_EXISTS', `Event code ${eventCode} is already in use`);
+}
+
+/**
+ * Run `operation` on the event with this id and return what it found.
+ * A malformed id cannot match any event, so it is treated as "not found" too.
+ */
+async function requireEvent(id, operation) {
+  if (!mongoose.isValidObjectId(id)) {
+    throw eventNotFound();
+  }
+  const event = await operation();
+  if (!event) {
+    throw eventNotFound();
+  }
+  return event;
+}
 
 /**
  * Create an event. Every seat is available until tickets are booked.
@@ -30,11 +52,12 @@ async function createEvent({ eventCode, name, venue, category, date, ticketPrice
   } catch (err) {
     // The unique index on eventCode is the source of truth, so this is race-free
     if (isDuplicateKeyError(err)) {
-      throw new AppError(409, 'EVENT_CODE_ALREADY_EXISTS', `Event code ${eventCode} is already in use`);
+      throw eventCodeTaken(eventCode);
     }
     throw err;
   }
 }
+
 /** List events that have not started yet, soonest first. */
 async function listUpcomingEvents() {
   const events = await Event.find({ date: { $gt: new Date() } }).sort({ date: 1 });
@@ -82,20 +105,14 @@ async function searchEvents({ name, venue, category, dateFrom, dateTo, minPrice,
  * Throws 404 if no event has this id, and 409 if the new code belongs to another event.
  */
 async function updateEvent(id, changes) {
-  // A malformed id cannot match any event, so treat it as "not found"
-  if (!mongoose.isValidObjectId(id)) {
-    throw new AppError(404, 'EVENT_NOT_FOUND', 'Event not found');
-  }
-
   try {
-    const event = await Event.findByIdAndUpdate(id, changes, { returnDocument: 'after', runValidators: true });
-    if (!event) {
-      throw new AppError(404, 'EVENT_NOT_FOUND', 'Event not found');
-    }
+    const event = await requireEvent(id, () =>
+      Event.findByIdAndUpdate(id, changes, { returnDocument: 'after', runValidators: true })
+    );
     return toPublicEvent(event);
   } catch (err) {
     if (isDuplicateKeyError(err)) {
-      throw new AppError(409, 'EVENT_CODE_ALREADY_EXISTS', `Event code ${changes.eventCode} is already in use`);
+      throw eventCodeTaken(changes.eventCode);
     }
     throw err;
   }
@@ -103,14 +120,7 @@ async function updateEvent(id, changes) {
 
 /** Delete an event. Throws 404 if no event has this id. */
 async function deleteEvent(id) {
-  if (!mongoose.isValidObjectId(id)) {
-    throw new AppError(404, 'EVENT_NOT_FOUND', 'Event not found');
-  }
-
-  const event = await Event.findByIdAndDelete(id);
-  if (!event) {
-    throw new AppError(404, 'EVENT_NOT_FOUND', 'Event not found');
-  }
+  await requireEvent(id, () => Event.findByIdAndDelete(id));
 }
 
 /**
@@ -120,18 +130,13 @@ async function deleteEvent(id) {
  * Throws 404 if no event has this id.
  */
 async function addSeats(id, seats) {
-  if (!mongoose.isValidObjectId(id)) {
-    throw new AppError(404, 'EVENT_NOT_FOUND', 'Event not found');
-  }
-
-  const event = await Event.findByIdAndUpdate(
-    id,
-    { $inc: { totalSeats: seats, availableSeats: seats } },
-    { returnDocument: 'after' }
+  const event = await requireEvent(id, () =>
+    Event.findByIdAndUpdate(
+      id,
+      { $inc: { totalSeats: seats, availableSeats: seats } },
+      { returnDocument: 'after' }
+    )
   );
-  if (!event) {
-    throw new AppError(404, 'EVENT_NOT_FOUND', 'Event not found');
-  }
   return toPublicEvent(event);
 }
 
