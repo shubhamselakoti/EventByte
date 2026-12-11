@@ -4,6 +4,7 @@
  */
 const { Router } = require('express');
 const eventController = require('../controllers/event.controller');
+const bookingController = require('../controllers/booking.controller');
 const authenticate = require('../middleware/authenticate');
 const authorize = require('../middleware/authorize');
 const validate = require('../middleware/validate');
@@ -23,4 +24,8 @@ router.post('/', authorize('admin'), validate(createEventSchema), eventControlle
 router.put('/:id', authorize('admin'), validate(updateEventSchema), eventController.update);
 router.delete('/:id', authorize('admin'), eventController.remove);
 router.post('/:id/add-seats', authorize('admin'), validate(addSeatsSchema), eventController.addSeats);
+
+// Any logged-in user (including admins) can book tickets
+router.post('/:id/book', bookingController.book);
+
 module.exports = router;
