@@ -101,4 +101,16 @@ async function updateEvent(id, changes) {
   }
 }
 
-module.exports = { createEvent, listUpcomingEvents, searchEvents, updateEvent };
+/** Delete an event. Throws 404 if no event has this id. */
+async function deleteEvent(id) {
+  if (!mongoose.isValidObjectId(id)) {
+    throw new AppError(404, 'EVENT_NOT_FOUND', 'Event not found');
+  }
+
+  const event = await Event.findByIdAndDelete(id);
+  if (!event) {
+    throw new AppError(404, 'EVENT_NOT_FOUND', 'Event not found');
+  }
+}
+
+module.exports = { createEvent, listUpcomingEvents, searchEvents, updateEvent, deleteEvent };

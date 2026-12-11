@@ -24,4 +24,9 @@ async function update(req, res) {
   res.status(200).json({ event });
 }
 
-module.exports = { create, list, search, update };
+async function remove(req, res) {
+  await eventService.deleteEvent(req.params.id);
+  res.status(204).end();
+}
+
+module.exports = { create, list, search, update, remove };
