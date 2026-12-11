@@ -22,4 +22,15 @@ function registerUser(overrides = {}) {
     .send({ ...validRegistration, ...overrides });
 }
 
-module.exports = { validRegistration, registerUser };
+/**
+ * Send POST /api/auth/login with the valid user's credentials, replacing any fields in `overrides`.
+ * As with registerUser, setting a field to `undefined` removes it from the request.
+ */
+function loginUser(overrides = {}) {
+  const { email, password } = validRegistration;
+  return request(app)
+    .post('/api/auth/login')
+    .send({ email, password, ...overrides });
+}
+
+module.exports = { validRegistration, registerUser, loginUser };
