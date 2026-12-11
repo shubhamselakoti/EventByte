@@ -33,4 +33,25 @@ describe('Ticket', () => {
 
     expect(screen.getByTestId('ticket')).toHaveClass('custom-class');
   });
+
+  it('can be set to always stack its stub below the content, for use in card grids', () => {
+    render(
+      <Ticket layout="stacked" stub={<p>Stub content</p>} data-testid="ticket">
+        <h2>Main content</h2>
+      </Ticket>
+    );
+
+    expect(screen.getByTestId('ticket')).toHaveAttribute('data-layout', 'stacked');
+    expect(screen.getByText('Stub content')).toBeInTheDocument();
+  });
+
+  it('defaults to placing the stub beside the content on wide screens', () => {
+    render(
+      <Ticket data-testid="ticket">
+        <p>Body</p>
+      </Ticket>
+    );
+
+    expect(screen.getByTestId('ticket')).toHaveAttribute('data-layout', 'responsive');
+  });
 });
