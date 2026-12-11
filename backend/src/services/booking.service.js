@@ -5,6 +5,7 @@ const mongoose = require('mongoose');
 const Event = require('../models/Event');
 const Booking = require('../models/Booking');
 const AppError = require('../utils/AppError');
+const { eventNotFound } = require('../utils/errors');
 const toPublicBooking = require('../utils/toPublicBooking');
 
 /**
@@ -14,7 +15,7 @@ const toPublicBooking = require('../utils/toPublicBooking');
 async function reservationFailure(eventId, tickets, now) {
   const event = await Event.findById(eventId);
   if (!event) {
-    return new AppError(404, 'EVENT_NOT_FOUND', 'Event not found');
+    return eventNotFound();
   }
   if (event.date <= now) {
     return new AppError(409, 'EVENT_ALREADY_STARTED', 'This event has already started');
@@ -37,7 +38,7 @@ async function reservationFailure(eventId, tickets, now) {
  */
 async function reserveSeats(eventId, tickets) {
   if (!mongoose.isValidObjectId(eventId)) {
-    throw new AppError(404, 'EVENT_NOT_FOUND', 'Event not found');
+    throw eventNotFound();
   }
 
   const now = new Date();
@@ -51,7 +52,6 @@ async function reserveSeats(eventId, tickets) {
   }
   return event;
 }
-
 
 /**
  * Book `tickets` seats on an event for a user.

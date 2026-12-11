@@ -5,12 +5,9 @@ const mongoose = require('mongoose');
 const Event = require('../models/Event');
 const AppError = require('../utils/AppError');
 const { isDuplicateKeyError } = require('../utils/mongoErrors');
+const { eventNotFound } = require('../utils/errors');
 const toPublicEvent = require('../utils/toPublicEvent');
 
-/** The error for an id that matches no event. */
-function eventNotFound() {
-  return new AppError(404, 'EVENT_NOT_FOUND', 'Event not found');
-}
 
 /** The error for an event code that another event already uses. */
 function eventCodeTaken(eventCode) {
