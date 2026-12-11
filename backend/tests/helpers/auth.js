@@ -2,9 +2,8 @@
  * Shared test data and request helpers for authentication tests.
  */
 const request = require('supertest');
-const bcrypt = require('bcryptjs');
 const app = require('../../src/app');
-const User = require('../../src/models/User');
+const authService = require('../../src/services/auth.service');
 
 /** A registration payload that passes all validation rules. Frozen so no test can mutate it. */
 const validRegistration = Object.freeze({
@@ -47,19 +46,13 @@ async function registerAndLogin(overrides = {}) {
 }
 
 /**
- * Create an admin directly in the database and log them in through the API.
- * Admins cannot self-register (by design), so tests insert one the way a
- * seed script would. Returns { token, user }.
+ * Create an admin the way an operator would (authService.createAdmin, since admins
+ * cannot self-register) and log them in through the API. Returns { token, user }.
  */
 async function createAdminAndLogin() {
   const email = 'admin@example.com';
   const password = 'AdminPass123!';
-  await User.create({
-    name: 'Admin User',
-    email,
-    password: await bcrypt.hash(password, 10),
-    role: 'admin',
-  });
+  await authService.createAdmin({ name: 'Admin User', email, password });
   const res = await loginUser({ email, password });
   return res.body;
 }
