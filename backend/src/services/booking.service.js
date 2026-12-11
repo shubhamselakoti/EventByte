@@ -78,4 +78,12 @@ async function bookTickets(userId, eventId, tickets) {
   }
 }
 
-module.exports = { bookTickets };
+/** List a user's bookings (including cancelled ones), newest first. */
+async function listUserBookings(userId) {
+  const bookings = await Booking.find({ user: userId })
+    .sort({ bookedAt: -1, _id: -1 }) // _id breaks ties between bookings made in the same millisecond
+    .populate('event');
+  return bookings.map(toPublicBooking);
+}
+
+module.exports = { bookTickets, listUserBookings };
