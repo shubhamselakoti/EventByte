@@ -19,6 +19,11 @@ async function search(req, res) {
   res.status(200).json({ events, pagination });
 }
 
+async function get(req, res) {
+  const event = await eventService.getEvent(req.params.id);
+  res.status(200).json({ event });
+}
+
 async function update(req, res) {
   const event = await eventService.updateEvent(req.params.id, req.body);
   res.status(200).json({ event });
@@ -34,4 +39,4 @@ async function addSeats(req, res) {
   res.status(200).json({ event });
 }
 
-module.exports = { create, list, search, update, remove, addSeats };
+module.exports = { create, list, search, get, update, remove, addSeats };

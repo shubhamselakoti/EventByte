@@ -21,6 +21,8 @@ const router = Router();
 router.use(authenticate);
 router.get('/', eventController.list);
 router.get('/search', validate(searchEventsQuerySchema, 'query'), eventController.search);
+// Keep /search above /:id, or Express would treat the word "search" as an event id
+router.get('/:id', eventController.get);
 router.post('/', authorize('admin'), validate(createEventSchema), eventController.create);
 router.put('/:id', authorize('admin'), validate(updateEventSchema), eventController.update);
 router.delete('/:id', authorize('admin'), eventController.remove);

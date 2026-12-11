@@ -97,6 +97,13 @@ async function searchEvents({ name, venue, category, dateFrom, dateTo, minPrice,
   };
 }
 
+/** Fetch one event. Throws 404 if no event has this id. */
+async function getEvent(id) {
+  const event = await requireEvent(id, () => Event.findById(id));
+  return toPublicEvent(event);
+}
+
+
 /**
  * Update an event's details and return the updated event.
  * Throws 404 if no event has this id, and 409 if the new code belongs to another event.
@@ -152,6 +159,7 @@ module.exports = {
   createEvent,
   listUpcomingEvents,
   searchEvents,
+  getEvent,
   updateEvent,
   deleteEvent,
   addSeats,
