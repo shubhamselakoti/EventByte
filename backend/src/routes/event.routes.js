@@ -6,11 +6,13 @@ const { Router } = require('express');
 const eventController = require('../controllers/event.controller');
 const authenticate = require('../middleware/authenticate');
 const authorize = require('../middleware/authorize');
+const validate = require('../middleware/validate');
+const { createEventSchema } = require('../validators/event.validators');
 
 const router = Router();
 
 router.use(authenticate);
 
-router.post('/', authorize('admin'), eventController.create);
+router.post('/', authorize('admin'), validate(createEventSchema), eventController.create);
 
 module.exports = router;
