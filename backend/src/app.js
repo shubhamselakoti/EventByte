@@ -4,6 +4,7 @@
  * The HTTP server and the real database connection live in server.js.
  */
 const express = require('express');
+const cors = require('cors');
 const authRoutes = require('./routes/auth.routes');
 const eventRoutes = require('./routes/event.routes');
 const bookingRoutes = require('./routes/booking.routes');
@@ -12,6 +13,9 @@ const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
 
+// Only the frontend's own origin may call the API from a browser. Giving cors a list
+// (rather than a single string) makes it answer only origins that are on the list.
+app.use(cors({ origin: [process.env.CLIENT_URL || 'http://localhost:5173'] }));
 app.use(express.json()); // parse JSON request bodies
 
 app.use('/api/auth', authRoutes);
