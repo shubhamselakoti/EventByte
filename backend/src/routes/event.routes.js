@@ -14,6 +14,7 @@ const {
   searchEventsQuerySchema,
   addSeatsSchema,
 } = require('../validators/event.validators');
+const { bookTicketsSchema } = require('../validators/booking.validators');
 
 const router = Router();
 
@@ -26,6 +27,5 @@ router.delete('/:id', authorize('admin'), eventController.remove);
 router.post('/:id/add-seats', authorize('admin'), validate(addSeatsSchema), eventController.addSeats);
 
 // Any logged-in user (including admins) can book tickets
-router.post('/:id/book', bookingController.book);
-
+router.post('/:id/book', validate(bookTicketsSchema), bookingController.book);
 module.exports = router;
