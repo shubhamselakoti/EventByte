@@ -53,8 +53,19 @@ async function registerUser({ name, email, password }) {
  * Log a user in and return a signed token plus their public details.
  * NOTE: credentials are not checked yet; the next test cycle drives that.
  */
-async function loginUser({ email }) {
+/**
+ * Log a user in and return a signed token plus their public details.
+ * Throws the same 401 for an unknown email and a wrong password, so the
+ * response never reveals which emails are registered.
+ */
+async function loginUser({ email, password }) {
   const user = await User.findOne({ email });
+  const passwordMatches = user ? await bcrypt.compare(password, user.password) : false;
+
+  if (!passwordMatches) {
+    throw new AppError(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
+  }
+
   return { token: signToken(user), user: toPublicUser(user) };
 }
 

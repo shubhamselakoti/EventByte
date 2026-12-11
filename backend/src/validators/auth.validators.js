@@ -16,4 +16,14 @@ const registerSchema = z.object({
     .min(8, 'Password must be at least 8 characters'),
 });
 
-module.exports = { registerSchema };
+/**
+ * Login only checks that both fields are present. Format and length rules
+ * belong to registration: re-checking them here would only reveal hints
+ * about valid passwords, and a wrong value simply fails the credential check.
+ */
+const loginSchema = z.object({
+  email: z.string({ error: 'Email is required' }).trim().toLowerCase().min(1, 'Email is required'),
+  password: z.string({ error: 'Password is required' }).min(1, 'Password is required'),
+});
+
+module.exports = { registerSchema, loginSchema };
