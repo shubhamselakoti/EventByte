@@ -113,12 +113,14 @@ export function EventDetailPage() {
         />
       )}
 
-      <div className="flex items-baseline justify-between gap-4 border-t-2 border-dashed border-ink/25 pt-5">
-        <p className="font-semibold">Total</p>
-        <p data-testid="booking-total" className="font-display text-3xl font-extrabold">
-          {formatPrice(event.ticketPrice * tickets)}
-        </p>
-      </div>
+    {!blocked && (
+        <div className="flex items-baseline justify-between gap-4 border-t-2 border-dashed border-ink/25 pt-5">
+          <p className="font-semibold">Total</p>
+          <p data-testid="booking-total" className="font-display text-3xl font-extrabold">
+            {formatPrice(event.ticketPrice * tickets)}
+          </p>
+        </div>
+      )}
 
       <ErrorAlert message={bookingError} />
 
