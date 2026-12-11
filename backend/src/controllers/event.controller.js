@@ -14,4 +14,9 @@ async function list(req, res) {
   res.status(200).json({ events });
 }
 
-module.exports = { create, list };
+async function search(req, res) {
+  const { events, pagination } = await eventService.searchEvents(req.validatedQuery);
+  res.status(200).json({ events, pagination });
+}
+
+module.exports = { create, list, search };

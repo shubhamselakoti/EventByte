@@ -12,7 +12,7 @@ function requiredText(label) {
 }
 
 const createEventSchema = z.object({
-eventCode: requiredText('Event code').toUpperCase(),
+    eventCode: requiredText('Event code').toUpperCase(),
   name: requiredText('Name'),
   venue: requiredText('Venue'),
   category: z.enum(EVENT_CATEGORIES, {
@@ -31,4 +31,45 @@ eventCode: requiredText('Event code').toUpperCase(),
     .min(1, 'Total seats must be at least 1'),
 });
 
-module.exports = { EVENT_CATEGORIES, createEventSchema };
+/** An optional, non-negative price from a query string (query values arrive as text). */
+function optionalPrice(label) {
+  return z.coerce
+    .number({ error: `${label} must be a number` })
+    .min(0, `${label} cannot be negative`)
+    .optional();
+}
+
+/** An optional date from a query string. */
+function optionalDate(label) {
+  return z.coerce.date({ error: `${label} must be a valid date` }).optional();
+}
+
+const searchEventsQuerySchema = z
+  .object({
+    name: z.string().trim().min(1).optional(),
+    venue: z.string().trim().min(1).optional(),
+    category: z
+      .enum(EVENT_CATEGORIES, { error: `Category must be one of: ${EVENT_CATEGORIES.join(', ')}` })
+      .optional(),
+    dateFrom: optionalDate('dateFrom'),
+    dateTo: optionalDate('dateTo'),
+    minPrice: optionalPrice('minPrice'),
+    maxPrice: optionalPrice('maxPrice'),
+    page: z.coerce.number().int().min(1, 'page must be at least 1').default(1),
+    limit: z.coerce
+      .number()
+      .int()
+      .min(1, 'limit must be at least 1')
+      .max(100, 'limit cannot be more than 100')
+      .default(10),
+  })
+  .refine(
+    (q) => q.minPrice === undefined || q.maxPrice === undefined || q.minPrice <= q.maxPrice,
+    { message: 'minPrice cannot be greater than maxPrice', path: ['minPrice'] }
+  )
+  .refine((q) => !q.dateFrom || !q.dateTo || q.dateFrom <= q.dateTo, {
+    message: 'dateFrom cannot be after dateTo',
+    path: ['dateFrom'],
+  });
+
+module.exports = { EVENT_CATEGORIES, createEventSchema, searchEventsQuerySchema };

@@ -39,4 +39,40 @@ async function listUpcomingEvents() {
   return events.map(toPublicEvent);
 }
 
-module.exports = { createEvent, listUpcomingEvents };
+/** Escape characters that have special meaning in a regular expression, so text matches literally. */
+function escapeRegex(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * Search upcoming events. Every filter is optional and they combine with AND.
+ * Text filters match partially and ignore letter case; ranges are inclusive.
+ */
+async function searchEvents({ name, venue, category, dateFrom, dateTo, minPrice, maxPrice, page, limit }) {
+  const filter = { date: { $gt: new Date() } }; // never show events that have started
+  if (dateFrom) filter.date.$gte = dateFrom;
+  if (dateTo) filter.date.$lte = dateTo;
+  if (name) filter.name = { $regex: escapeRegex(name), $options: 'i' };
+  if (venue) filter.venue = { $regex: escapeRegex(venue), $options: 'i' };
+  if (category) filter.category = category;
+  if (minPrice !== undefined || maxPrice !== undefined) {
+    filter.ticketPrice = {};
+    if (minPrice !== undefined) filter.ticketPrice.$gte = minPrice;
+    if (maxPrice !== undefined) filter.ticketPrice.$lte = maxPrice;
+  }
+
+  const [events, total] = await Promise.all([
+    Event.find(filter)
+      .sort({ date: 1 })
+      .skip((page - 1) * limit)
+      .limit(limit),
+    Event.countDocuments(filter),
+  ]);
+
+  return {
+    events: events.map(toPublicEvent),
+    pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+  };
+}
+
+module.exports = { createEvent, listUpcomingEvents, searchEvents };
