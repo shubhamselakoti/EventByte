@@ -32,4 +32,13 @@ describe('eventsApi', () => {
     expect(api.get).toHaveBeenCalledWith('/events/abc');
     expect(event).toEqual({ id: 'abc', name: 'Rock Night' });
   });
+
+  it('book posts the number of tickets to /events/:id/book and returns the booking', async () => {
+    api.post.mockResolvedValue({ data: { booking: { id: 'b1', tickets: 2, totalPrice: 3000 } } });
+
+    const booking = await eventsApi.book('abc', 2);
+
+    expect(api.post).toHaveBeenCalledWith('/events/abc/book', { tickets: 2 });
+    expect(booking).toEqual({ id: 'b1', tickets: 2, totalPrice: 3000 });
+  });
 });
