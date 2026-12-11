@@ -4,7 +4,7 @@ import { eventsApi } from './eventsApi';
 
 // Replace the real HTTP client so we only check which endpoint each function calls
 vi.mock('./api', () => ({
-  api: { get: vi.fn(), post: vi.fn() },
+  api: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
   setUnauthorizedHandler: vi.fn(),
 }));
 
@@ -40,5 +40,43 @@ describe('eventsApi', () => {
 
     expect(api.post).toHaveBeenCalledWith('/events/abc/book', { tickets: 2 });
     expect(booking).toEqual({ id: 'b1', tickets: 2, totalPrice: 3000 });
+  });
+
+  describe('admin functions', () => {
+    it('create posts the event to /events and returns the new event', async () => {
+      api.post.mockResolvedValue({ data: { event: { id: 'new1', name: 'Rock Night' } } });
+      const payload = { eventCode: 'ROCK', name: 'Rock Night', totalSeats: 100 };
+
+      const event = await eventsApi.create(payload);
+
+      expect(api.post).toHaveBeenCalledWith('/events', payload);
+      expect(event).toEqual({ id: 'new1', name: 'Rock Night' });
+    });
+
+    it('update puts the changes to /events/:id and returns the updated event', async () => {
+      api.put.mockResolvedValue({ data: { event: { id: 'abc', name: 'Renamed' } } });
+
+      const event = await eventsApi.update('abc', { name: 'Renamed' });
+
+      expect(api.put).toHaveBeenCalledWith('/events/abc', { name: 'Renamed' });
+      expect(event).toEqual({ id: 'abc', name: 'Renamed' });
+    });
+
+    it('remove deletes /events/:id', async () => {
+      api.delete.mockResolvedValue({ status: 204 });
+
+      await eventsApi.remove('abc');
+
+      expect(api.delete).toHaveBeenCalledWith('/events/abc');
+    });
+
+    it('addSeats posts the number of seats to /events/:id/add-seats and returns the updated event', async () => {
+      api.post.mockResolvedValue({ data: { event: { id: 'abc', totalSeats: 150, availableSeats: 150 } } });
+
+      const event = await eventsApi.addSeats('abc', 50);
+
+      expect(api.post).toHaveBeenCalledWith('/events/abc/add-seats', { seats: 50 });
+      expect(event).toEqual({ id: 'abc', totalSeats: 150, availableSeats: 150 });
+    });
   });
 });
