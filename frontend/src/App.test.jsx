@@ -18,14 +18,28 @@ function renderApp(path, user = null) {
 }
 
 describe('App routing', () => {
-  it('sends a logged-out visitor from the home page to the login page', () => {
+  it('shows the public home page to a logged-out visitor, without forcing them to log in', () => {
     renderApp('/');
+
+    expect(screen.getByRole('heading', { level: 1, name: /pick the night/i })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Log in' })).not.toBeInTheDocument();
+  });
+
+  it('shows the home page to a logged-in visitor too, with a way into the events', () => {
+    renderApp('/', asha);
+
+    expect(screen.getByRole('heading', { level: 1, name: /pick the night/i })).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'Browse events' })[0]).toHaveAttribute('href', '/events');
+  });
+
+  it('keeps the events page for logged-in users and sends visitors to log in first', () => {
+    renderApp('/events');
 
     expect(screen.getByRole('heading', { name: 'Log in' })).toBeInTheDocument();
   });
 
-  it('sends a logged-in visitor from the home page to the events page', () => {
-    renderApp('/', asha);
+  it('shows the events page to a logged-in user', () => {
+    renderApp('/events', asha);
 
     expect(screen.getByRole('heading', { name: 'Events' })).toBeInTheDocument();
   });
@@ -46,6 +60,12 @@ describe('App routing', () => {
   it('shows the navigation bar on every page', () => {
     renderApp('/login');
 
-    expect(screen.getByRole('navigation')).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument();
+  });
+
+  it('shows a footer on every page', () => {
+    renderApp('/login');
+
+    expect(screen.getByRole('contentinfo')).toBeInTheDocument();
   });
 });

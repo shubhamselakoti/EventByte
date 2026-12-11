@@ -59,4 +59,44 @@ describe('Navbar', () => {
     expect(logout).toHaveBeenCalledTimes(1);
     expect(await screen.findByText('Login page')).toBeInTheDocument();
   });
+
+  it('links the logo to the home page', () => {
+    renderNavbar(normalUser);
+
+    expect(screen.getByRole('link', { name: 'EventByte' })).toHaveAttribute('href', '/');
+  });
+
+  describe('menu on small screens', () => {
+    it('starts closed and opens and closes with the Menu button', async () => {
+      renderNavbar(normalUser);
+      const menuButton = screen.getByRole('button', { name: 'Menu' });
+      expect(menuButton).toHaveAttribute('aria-expanded', 'false');
+
+      await userEvent.click(menuButton);
+      expect(menuButton).toHaveAttribute('aria-expanded', 'true');
+
+      await userEvent.click(menuButton);
+      expect(menuButton).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('closes after a link is chosen', async () => {
+      renderNavbar(normalUser);
+      const menuButton = screen.getByRole('button', { name: 'Menu' });
+      await userEvent.click(menuButton);
+
+      await userEvent.click(screen.getByRole('link', { name: 'My bookings' }));
+
+      expect(menuButton).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('closes when Escape is pressed', async () => {
+      renderNavbar(normalUser);
+      const menuButton = screen.getByRole('button', { name: 'Menu' });
+      await userEvent.click(menuButton);
+
+      await userEvent.keyboard('{Escape}');
+
+      expect(menuButton).toHaveAttribute('aria-expanded', 'false');
+    });
+  });
 });
