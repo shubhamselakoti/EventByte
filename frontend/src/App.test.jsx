@@ -1,8 +1,19 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { AuthContext } from './context/authContext';
 import App from './App';
+
+// The events page loads events on arrival; give it an empty answer instead of a real request
+vi.mock('./services/eventsApi', () => ({
+  eventsApi: {
+    search: vi.fn().mockResolvedValue({
+      events: [],
+      pagination: { page: 1, limit: 9, total: 0, totalPages: 1 },
+    }),
+    get: vi.fn(),
+  },
+}));
 
 const asha = { id: '1', name: 'Asha Verma', role: 'user' };
 

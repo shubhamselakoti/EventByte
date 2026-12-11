@@ -19,7 +19,7 @@ export function FormField({ label, error, type = 'text', ...inputProps }) {
         type={type}
         aria-invalid={error ? 'true' : 'false'}
         aria-describedby={error ? errorId : undefined}
-        className={`block w-full rounded-xl border-2 bg-white px-4 py-2.5 text-ink outline-none transition placeholder:text-ink-soft/60 focus:ring-4 ${
+        className={`block h-12 w-full rounded-xl border-2 bg-white px-4 text-ink outline-none transition placeholder:text-ink-soft/60 focus:ring-4 ${
           error
             ? 'border-alert focus:border-alert focus:ring-alert/20'
             : 'border-mist focus:border-cobalt focus:ring-cobalt/20'
