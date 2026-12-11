@@ -12,7 +12,7 @@ const { createEventSchema } = require('../validators/event.validators');
 const router = Router();
 
 router.use(authenticate);
-
+router.get('/', eventController.list);
 router.post('/', authorize('admin'), validate(createEventSchema), eventController.create);
 
 module.exports = router;

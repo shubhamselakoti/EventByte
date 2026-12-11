@@ -33,5 +33,10 @@ async function createEvent({ eventCode, name, venue, category, date, ticketPrice
     throw err;
   }
 }
+/** List events that have not started yet, soonest first. */
+async function listUpcomingEvents() {
+  const events = await Event.find({ date: { $gt: new Date() } }).sort({ date: 1 });
+  return events.map(toPublicEvent);
+}
 
-module.exports = { createEvent };
+module.exports = { createEvent, listUpcomingEvents };
