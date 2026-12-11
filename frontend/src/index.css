@@ -1,1 +1,79 @@
+/* Self-hosted fonts: Bricolage Grotesque for headlines, Figtree for everything else */
+@import "@fontsource-variable/bricolage-grotesque/index.css";
+@import "@fontsource-variable/figtree/index.css";
 @import "tailwindcss";
+
+/*
+ * Design tokens. Each name becomes Tailwind classes, e.g. --color-cobalt gives
+ * bg-cobalt, text-cobalt and border-cobalt; --font-display gives font-display.
+ * Every text/background pairing used in the app meets WCAG AA contrast (4.5:1).
+ */
+@theme {
+  --font-display: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-ink: #14142b; /* text and dark surfaces */
+  --color-ink-soft: #4a4d6a; /* secondary text */
+  --color-paper: #f3f4fa; /* page background */
+  --color-mist: #dde1f0; /* borders and dividers */
+  --color-cobalt: #3a3fe0; /* actions and brand */
+  --color-cobalt-deep: #2a2eb8; /* action hover */
+  --color-stub: #ffd84d; /* ticket-stub yellow */
+  --color-go: #0b7a5b; /* success and availability */
+  --color-alert: #c42b45; /* errors and destructive actions */
+
+  /*
+   * One-time entrance for the hero ticket: it settles into place. Only position and tilt
+   * are animated, never opacity, so the ticket is visible even if the animation never runs.
+   */
+  --animate-settle: settle 700ms cubic-bezier(0.2, 0.9, 0.25, 1.1) both;
+  @keyframes settle {
+    from {
+      transform: translateY(-16px) rotate(-1.4deg);
+    }
+    to {
+      transform: none;
+    }
+  }
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    background-color: var(--color-paper);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  /* Keyboard users always see where they are */
+  :focus-visible {
+    outline: 3px solid var(--color-cobalt);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  ::selection {
+    background-color: var(--color-stub);
+    color: var(--color-ink);
+  }
+
+  /* Respect people who ask their device for less motion */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
