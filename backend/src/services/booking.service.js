@@ -86,11 +86,15 @@ async function listUserBookings(userId) {
   return bookings.map(toPublicBooking);
 }
 
+/** The error for cancelling a booking that is no longer confirmed. */
+function bookingAlreadyCancelled() {
+  return new AppError(409, 'BOOKING_ALREADY_CANCELLED', 'This booking has already been cancelled');
+}
+
 /**
  * Cancel a booking and return its tickets to the event's available seats.
  * Throws 404 unless the booking exists AND belongs to this user, and 409 if it
  * is already cancelled or its event has started.
- * NOTE: not yet safe against simultaneous cancellations; the next test cycle drives that.
  */
 async function cancelBooking(userId, bookingId) {
   // Looking up by owner too makes other people's bookings indistinguishable from missing ones
@@ -101,15 +105,25 @@ async function cancelBooking(userId, bookingId) {
     throw new AppError(404, 'BOOKING_NOT_FOUND', 'Booking not found');
   }
   if (booking.status === 'cancelled') {
-    throw new AppError(409, 'BOOKING_ALREADY_CANCELLED', 'This booking has already been cancelled');
+    throw bookingAlreadyCancelled();
   }
   if (booking.event.date <= new Date()) {
     throw new AppError(409, 'EVENT_ALREADY_STARTED', 'This event has already started');
   }
 
-  booking.status = 'cancelled';
-  await booking.save();
+  // Claim the cancellation atomically: "mark cancelled only if still confirmed".
+  // Of several simultaneous requests exactly one matches, so the seats are returned once.
+  const claimed = await Booking.findOneAndUpdate(
+    { _id: booking._id, status: 'confirmed' },
+    { status: 'cancelled' },
+    { returnDocument: 'after' }
+  );
+  if (!claimed) {
+    throw bookingAlreadyCancelled();
+  }
+
   await Event.updateOne({ _id: booking.event._id }, { $inc: { availableSeats: booking.tickets } });
+  booking.status = claimed.status;
   return toPublicBooking(booking);
 }
 
