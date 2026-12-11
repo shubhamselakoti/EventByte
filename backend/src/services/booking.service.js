@@ -52,6 +52,7 @@ async function reserveSeats(eventId, tickets) {
   return event;
 }
 
+
 /**
  * Book `tickets` seats on an event for a user.
  * Throws 404 for an unknown event, and 409 if the event has started
@@ -60,15 +61,21 @@ async function reserveSeats(eventId, tickets) {
 async function bookTickets(userId, eventId, tickets) {
   const event = await reserveSeats(eventId, tickets);
 
-  const booking = await Booking.create({
-    user: userId,
-    event: event._id,
-    tickets,
-    ticketPrice: event.ticketPrice, // price at the time of booking
-    totalPrice: event.ticketPrice * tickets,
-  });
-  booking.event = event; // attach the event so its details can be returned
-  return toPublicBooking(booking);
+  try {
+    const booking = await Booking.create({
+      user: userId,
+      event: event._id,
+      tickets,
+      ticketPrice: event.ticketPrice, // price at the time of booking
+      totalPrice: event.ticketPrice * tickets,
+    });
+    booking.event = event; // attach the event so its details can be returned
+    return toPublicBooking(booking);
+  } catch (err) {
+    // The seats were taken but the booking was not saved: give the seats back
+    await Event.updateOne({ _id: event._id }, { $inc: { availableSeats: tickets } });
+    throw err;
+  }
 }
 
 module.exports = { bookTickets };
