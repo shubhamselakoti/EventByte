@@ -19,4 +19,10 @@ export const eventsApi = {
     const { data } = await api.get(`/events/${id}`);
     return data.event;
   },
+
+  /** Book `tickets` tickets for an event. Resolves to the new booking. */
+  async book(id, tickets) {
+    const { data } = await api.post(`/events/${id}/book`, { tickets });
+    return data.booking;
+  },
 };
