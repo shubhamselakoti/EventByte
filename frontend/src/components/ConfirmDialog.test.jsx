@@ -125,4 +125,60 @@ describe('ConfirmDialog', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(opener).toHaveFocus();
   });
+
+  
 });
+
+  describe('with a form field inside', () => {
+    function renderWithField(props = {}) {
+      const onConfirm = vi.fn();
+      const onCancel = vi.fn();
+      render(
+        <ConfirmDialog
+          open
+          title="Add seats"
+          confirmLabel="Add seats"
+          cancelLabel="Cancel"
+          onConfirm={onConfirm}
+          onCancel={onCancel}
+          {...props}
+        >
+          <label>
+            Seats to add
+            <input data-autofocus type="number" />
+          </label>
+        </ConfirmDialog>
+      );
+      return { onConfirm, onCancel };
+    }
+
+    it('focuses the field marked data-autofocus instead of the cancel button', () => {
+      renderWithField();
+
+      expect(screen.getByLabelText('Seats to add')).toHaveFocus();
+    });
+
+    it('confirms when Enter is pressed inside the field', async () => {
+      const { onConfirm } = renderWithField();
+
+      await userEvent.type(screen.getByLabelText('Seats to add'), '25{Enter}');
+
+      expect(onConfirm).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps keyboard focus cycling through the field and both buttons', async () => {
+      renderWithField();
+      const field = screen.getByLabelText('Seats to add');
+      const cancel = screen.getByRole('button', { name: 'Cancel' });
+      const confirm = screen.getByRole('button', { name: 'Add seats' });
+
+      await userEvent.tab();
+      expect(cancel).toHaveFocus();
+      await userEvent.tab();
+      expect(confirm).toHaveFocus();
+      await userEvent.tab(); // would leave the dialog; wraps to the field
+      expect(field).toHaveFocus();
+      await userEvent.tab({ shift: true }); // wraps back to the last button
+      expect(confirm).toHaveFocus();
+    });
+  });
