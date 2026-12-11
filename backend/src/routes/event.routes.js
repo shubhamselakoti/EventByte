@@ -11,6 +11,7 @@ const {
   createEventSchema,
   updateEventSchema,
   searchEventsQuerySchema,
+  addSeatsSchema,
 } = require('../validators/event.validators');
 
 const router = Router();
@@ -21,4 +22,5 @@ router.get('/search', validate(searchEventsQuerySchema, 'query'), eventControlle
 router.post('/', authorize('admin'), validate(createEventSchema), eventController.create);
 router.put('/:id', authorize('admin'), validate(updateEventSchema), eventController.update);
 router.delete('/:id', authorize('admin'), eventController.remove);
+router.post('/:id/add-seats', authorize('admin'), validate(addSeatsSchema), eventController.addSeats);
 module.exports = router;

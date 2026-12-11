@@ -113,4 +113,33 @@ async function deleteEvent(id) {
   }
 }
 
-module.exports = { createEvent, listUpcomingEvents, searchEvents, updateEvent, deleteEvent };
+/**
+ * Add seats to an event, raising both total and available seats.
+ * Uses MongoDB's atomic $inc, so simultaneous additions are all counted
+ * (a read-then-write would let one addition overwrite another).
+ * Throws 404 if no event has this id.
+ */
+async function addSeats(id, seats) {
+  if (!mongoose.isValidObjectId(id)) {
+    throw new AppError(404, 'EVENT_NOT_FOUND', 'Event not found');
+  }
+
+  const event = await Event.findByIdAndUpdate(
+    id,
+    { $inc: { totalSeats: seats, availableSeats: seats } },
+    { returnDocument: 'after' }
+  );
+  if (!event) {
+    throw new AppError(404, 'EVENT_NOT_FOUND', 'Event not found');
+  }
+  return toPublicEvent(event);
+}
+
+module.exports = {
+  createEvent,
+  listUpcomingEvents,
+  searchEvents,
+  updateEvent,
+  deleteEvent,
+  addSeats,
+};

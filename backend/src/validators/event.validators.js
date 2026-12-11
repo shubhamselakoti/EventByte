@@ -90,9 +90,17 @@ const searchEventsQuerySchema = z
     path: ['dateFrom'],
   });
 
+const addSeatsSchema = z.object({
+  seats: z
+    .number({ error: 'Seats is required and must be a number' })
+    .int('Seats must be a whole number')
+    .min(1, 'Seats must be at least 1'),
+});
+
 module.exports = {
   EVENT_CATEGORIES,
   createEventSchema,
   updateEventSchema,
   searchEventsQuerySchema,
+  addSeatsSchema,
 };

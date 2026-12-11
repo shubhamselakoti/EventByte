@@ -29,4 +29,9 @@ async function remove(req, res) {
   res.status(204).end();
 }
 
-module.exports = { create, list, search, update, remove };
+async function addSeats(req, res) {
+  const event = await eventService.addSeats(req.params.id, req.body.seats);
+  res.status(200).json({ event });
+}
+
+module.exports = { create, list, search, update, remove, addSeats };
