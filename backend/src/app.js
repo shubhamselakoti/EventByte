@@ -5,6 +5,7 @@
  */
 const express = require('express');
 const authRoutes = require('./routes/auth.routes');
+const eventRoutes = require('./routes/event.routes');
 const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
@@ -12,6 +13,7 @@ const app = express();
 app.use(express.json()); // parse JSON request bodies
 
 app.use('/api/auth', authRoutes);
+app.use('/api/events', eventRoutes);
 
 // Must be registered after all routes so it receives their errors
 app.use(errorHandler);

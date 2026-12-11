@@ -1,0 +1,16 @@
+/**
+ * Routes for /api/events.
+ * Every event endpoint requires a logged-in user; changes require an admin.
+ */
+const { Router } = require('express');
+const eventController = require('../controllers/event.controller');
+const authenticate = require('../middleware/authenticate');
+const authorize = require('../middleware/authorize');
+
+const router = Router();
+
+router.use(authenticate);
+
+router.post('/', authorize('admin'), eventController.create);
+
+module.exports = router;
