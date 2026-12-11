@@ -73,6 +73,11 @@ const searchEventsQuerySchema = z
     dateTo: optionalDate('dateTo'),
     minPrice: optionalPrice('minPrice'),
     maxPrice: optionalPrice('maxPrice'),
+    // Admins only: also list events that have already happened. Query values arrive as text.
+    includePast: z
+      .enum(['true', 'false'], { error: 'includePast must be true or false' })
+      .transform((value) => value === 'true')
+      .optional(),
     page: z.coerce.number().int().min(1, 'page must be at least 1').default(1),
     limit: z.coerce
       .number()
@@ -85,7 +90,7 @@ const searchEventsQuerySchema = z
     (q) => q.minPrice === undefined || q.maxPrice === undefined || q.minPrice <= q.maxPrice,
     { message: 'minPrice cannot be greater than maxPrice', path: ['minPrice'] }
   )
-  .refine((q) => !q.dateFrom || !q.dateTo || q.dateFrom <= q.dateTo, {
+    .refine((q) => !q.dateFrom || !q.dateTo || q.dateTo >= q.dateFrom, {
     message: 'dateFrom cannot be after dateTo',
     path: ['dateFrom'],
   });

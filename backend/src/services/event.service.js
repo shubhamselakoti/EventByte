@@ -3,11 +3,11 @@
  */
 const mongoose = require('mongoose');
 const Event = require('../models/Event');
+const Booking = require('../models/Booking');
 const AppError = require('../utils/AppError');
 const { isDuplicateKeyError } = require('../utils/mongoErrors');
 const { eventNotFound } = require('../utils/errors');
 const toPublicEvent = require('../utils/toPublicEvent');
-const Booking = require('../models/Booking');
 
 /** The error for an event code that another event already uses. */
 function eventCodeTaken(eventCode) {
@@ -67,13 +67,28 @@ function escapeRegex(text) {
 }
 
 /**
- * Search upcoming events. Every filter is optional and they combine with AND.
+ * Search upcoming events (or all events with includePast). Every filter is optional and they
+ * combine with AND.
  * Text filters match partially and ignore letter case; ranges are inclusive.
  */
-async function searchEvents({ name, venue, category, dateFrom, dateTo, minPrice, maxPrice, page, limit }) {
-  const filter = { date: { $gt: new Date() } }; // never show events that have started
-  if (dateFrom) filter.date.$gte = dateFrom;
-  if (dateTo) filter.date.$lte = dateTo;
+async function searchEvents({
+  name,
+  venue,
+  category,
+  dateFrom,
+  dateTo,
+  minPrice,
+  maxPrice,
+  includePast = false,
+  page,
+  limit,
+}) {
+  const filter = {};
+  // Events that have started are hidden unless an admin asked to see them too
+  const dateRange = includePast ? {} : { $gt: new Date() };
+  if (dateFrom) dateRange.$gte = dateFrom;
+  if (dateTo) dateRange.$lte = dateTo;
+  if (Object.keys(dateRange).length > 0) filter.date = dateRange;
   if (name) filter.name = { $regex: escapeRegex(name), $options: 'i' };
   if (venue) filter.venue = { $regex: escapeRegex(venue), $options: 'i' };
   if (category) filter.category = category;
@@ -102,7 +117,6 @@ async function getEvent(id) {
   const event = await requireEvent(id, () => Event.findById(id));
   return toPublicEvent(event);
 }
-
 
 /**
  * Update an event's details and return the updated event.
@@ -138,6 +152,7 @@ async function deleteEvent(id) {
   }
   await Event.deleteOne({ _id: id });
 }
+
 /**
  * Add seats to an event, raising both total and available seats.
  * Uses MongoDB's atomic $inc, so simultaneous additions are all counted

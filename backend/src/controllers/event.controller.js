@@ -3,6 +3,7 @@
  * and service results into HTTP responses.
  */
 const eventService = require('../services/event.service');
+const AppError = require('../utils/AppError');
 
 async function create(req, res) {
   const event = await eventService.createEvent(req.body);
@@ -15,6 +16,10 @@ async function list(req, res) {
 }
 
 async function search(req, res) {
+  // Past events are for admins only; the route is open to every logged-in user, so check here
+  if (req.validatedQuery.includePast && req.user.role !== 'admin') {
+    throw new AppError(403, 'FORBIDDEN', 'Only admins can list past events');
+  }
   const { events, pagination } = await eventService.searchEvents(req.validatedQuery);
   res.status(200).json({ events, pagination });
 }
