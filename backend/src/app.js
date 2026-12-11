@@ -15,8 +15,15 @@ const app = express();
 
 // Only the frontend's own origin may call the API from a browser. Giving cors a list
 // (rather than a single string) makes it answer only origins that are on the list.
-app.use(cors({ origin: [process.env.CLIENT_URL || 'http://localhost:5173'] }));
+// Browsers send origins without a trailing slash, so one pasted into CLIENT_URL is removed.
+const clientOrigin = (process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/+$/, '');
+app.use(cors({ origin: [clientOrigin] }));
 app.use(express.json()); // parse JSON request bodies
+
+// Public "is the server up?" check, used by the hosting platform and for quick manual checks
+app.get('/api/health', (req, res) => {
+  res.status(200).json({ status: 'ok' });
+});
 
 app.use('/api/auth', authRoutes);
 app.use('/api/events', eventRoutes);
