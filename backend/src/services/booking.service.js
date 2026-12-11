@@ -8,25 +8,57 @@ const AppError = require('../utils/AppError');
 const toPublicBooking = require('../utils/toPublicBooking');
 
 /**
+ * Explain why seats could not be reserved, by looking at the event as it is now.
+ * Only called after the atomic reservation has already failed.
+ */
+async function reservationFailure(eventId, tickets, now) {
+  const event = await Event.findById(eventId);
+  if (!event) {
+    return new AppError(404, 'EVENT_NOT_FOUND', 'Event not found');
+  }
+  if (event.date <= now) {
+    return new AppError(409, 'EVENT_ALREADY_STARTED', 'This event has already started');
+  }
+  return new AppError(
+    409,
+    'NOT_ENOUGH_SEATS',
+    `Cannot book ${tickets} tickets: only ${event.availableSeats} seats are left`
+  );
+}
+
+/**
+ * Atomically take `tickets` seats from an upcoming event and return the updated event.
+ *
+ * The filter and the decrement run as ONE operation inside MongoDB:
+ * "if the event has not started and has at least `tickets` seats, subtract them".
+ * Two simultaneous requests can never both see the same free seats, so the
+ * event can never be oversold. A single-document update is atomic on any
+ * MongoDB deployment, so no replica set or transaction is needed.
+ */
+async function reserveSeats(eventId, tickets) {
+  if (!mongoose.isValidObjectId(eventId)) {
+    throw new AppError(404, 'EVENT_NOT_FOUND', 'Event not found');
+  }
+
+  const now = new Date();
+  const event = await Event.findOneAndUpdate(
+    { _id: eventId, date: { $gt: now }, availableSeats: { $gte: tickets } },
+    { $inc: { availableSeats: -tickets } },
+    { returnDocument: 'after' }
+  );
+  if (!event) {
+    throw await reservationFailure(eventId, tickets, now);
+  }
+  return event;
+}
+
+/**
  * Book `tickets` seats on an event for a user.
  * Throws 404 for an unknown event, and 409 if the event has started
  * or does not have enough seats left.
- * NOTE: not yet safe against simultaneous bookings; the next test cycle drives that.
  */
 async function bookTickets(userId, eventId, tickets) {
-  const event = mongoose.isValidObjectId(eventId) ? await Event.findById(eventId) : null;
-  if (!event) {
-    throw new AppError(404, 'EVENT_NOT_FOUND', 'Event not found');
-  }
-  if (event.date <= new Date()) {
-    throw new AppError(409, 'EVENT_ALREADY_STARTED', 'This event has already started');
-  }
-  if (event.availableSeats < tickets) {
-    throw new AppError(409, 'NOT_ENOUGH_SEATS', `Only ${event.availableSeats} seats are left`);
-  }
-
-  event.availableSeats -= tickets;
-  await event.save();
+  const event = await reserveSeats(eventId, tickets);
 
   const booking = await Booking.create({
     user: userId,
