@@ -44,6 +44,9 @@
     background-color: var(--color-paper);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+        /* The navigation bar sticks to the top, so leave room for it: anything the browser scrolls
+       to (a focused button, a link target) must not end up hidden underneath it */
+    scroll-padding-top: 5rem;
   }
 
   h1,
