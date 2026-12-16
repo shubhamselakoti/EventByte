@@ -77,7 +77,9 @@ describe('POST /api/events/:id/book', () => {
   });
 
   it('allows booking every remaining seat', async () => {
-    const res = await bookTickets(userToken, event.id, { tickets: 100 });
+    await Event.findByIdAndUpdate(event.id, { availableSeats: 4 }); // stay within the per-user limit
+
+    const res = await bookTickets(userToken, event.id, { tickets: 4 });
 
     expect(res.status).toBe(201);
     expect((await Event.findById(event.id)).availableSeats).toBe(0);

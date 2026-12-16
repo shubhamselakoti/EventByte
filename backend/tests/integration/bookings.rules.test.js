@@ -46,11 +46,15 @@ describe('POST /api/events/:id/book business rules', () => {
   });
 
   it('rejects more tickets than are available with 409', async () => {
-    const res = await bookTickets(userToken, event.id, { tickets: 6 });
+    // Stay within the 5-ticket limit per user, so the only problem is the seat count
+    await Event.findByIdAndUpdate(event.id, { availableSeats: 3 });
+
+    const res = await bookTickets(userToken, event.id, { tickets: 4 });
 
     expect(res.status).toBe(409);
     expect(res.body.error).toMatchObject({ code: 'NOT_ENOUGH_SEATS', message: expect.any(String) });
-    await expectNothingBooked();
+    expect((await Event.findById(event.id)).availableSeats).toBe(3);
+    expect(await Booking.countDocuments()).toBe(0);
   });
 
   it('rejects booking an event that has already started with 409', async () => {

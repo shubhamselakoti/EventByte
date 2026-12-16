@@ -97,6 +97,28 @@ describe('EventDetailPage', () => {
       expect(screen.getByRole('button', { name: 'Add one ticket' })).toBeDisabled();
     });
 
+    it('does not allow more than 5 tickets per person, even when more seats are left', async () => {
+      eventsApi.get.mockResolvedValue(makeEvent({ availableSeats: 50 }));
+      renderPage();
+      await screen.findByRole('heading', { name: 'Rock Night' });
+
+      for (let i = 0; i < 6; i += 1) {
+        await userEvent.click(screen.getByRole('button', { name: 'Add one ticket' }));
+      }
+
+      expect(screen.getByRole('group', { name: 'Tickets' })).toHaveTextContent('5');
+      expect(screen.getByRole('button', { name: 'Add one ticket' })).toBeDisabled();
+      expect(total()).toHaveTextContent('₹7,500');
+    });
+
+    it('tells the user about the 5-ticket limit', async () => {
+      eventsApi.get.mockResolvedValue(makeEvent());
+      renderPage();
+      await screen.findByRole('heading', { name: 'Rock Night' });
+
+      expect(screen.getByText('Up to 5 tickets per person for this event.')).toBeInTheDocument();
+    });
+
     it('shows a free event as free', async () => {
       eventsApi.get.mockResolvedValue(makeEvent({ ticketPrice: 0 }));
       renderPage();
@@ -155,6 +177,27 @@ describe('EventDetailPage', () => {
       expect(screen.getByRole('group', { name: 'Tickets' })).toHaveTextContent('1');
       expect(screen.getByRole('button', { name: 'Book tickets' })).toBeEnabled();
       expect(eventsApi.get).toHaveBeenCalledTimes(2);
+    });
+
+    it('explains it when the user already holds too many tickets for the event, without reloading it', async () => {
+      eventsApi.get.mockResolvedValue(makeEvent());
+      eventsApi.book.mockRejectedValue(
+        new ApiError({
+          status: 409,
+          code: 'TICKET_LIMIT_EXCEEDED',
+          message: 'You can book at most 5 tickets per event, and you already have 5.',
+        })
+      );
+      renderPage();
+      await screen.findByRole('heading', { name: 'Rock Night' });
+
+      await userEvent.click(screen.getByRole('button', { name: 'Book tickets' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'You can book at most 5 tickets per event, and you already have 5.'
+      );
+      expect(screen.getByRole('link', { name: 'See my bookings' })).toHaveAttribute('href', '/my-bookings');
+      expect(eventsApi.get).toHaveBeenCalledTimes(1);
     });
 
     it('shows any other booking problem and lets the user try again', async () => {
