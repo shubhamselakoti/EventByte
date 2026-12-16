@@ -117,10 +117,12 @@ Three collections. Every collection has `createdAt` and `updatedAt`.
 | **users** | `name`, `email` (unique, lower-case), `password` (bcrypt hash), `role` (`user` or `admin`) | Role is never taken from a request body |
 | **events** | `eventCode` (unique, upper-case), `name`, `venue`, `category` (`concert`, `conference`, `sports`, `theatre`), `date`, `ticketPrice`, `totalSeats`, `availableSeats` | Unique indexes make duplicate codes impossible even under races |
 | **bookings** | `user`, `event`, `tickets`, `ticketPrice`, `totalPrice`, `status` (`confirmed` or `cancelled`), `bookedAt` | The price is copied at booking time, so later price edits do not change existing bookings |
+| **tickettallies** | `user`, `event`, `tickets` (unique per user and event) | How many tickets a user holds for an event, so the 5-ticket limit can be checked atomically |
 
 ## Key design decisions
 
 - **No overselling.** Booking is one conditional atomic update: "decrease `availableSeats` by N *only if* the event has not started *and* at least N seats are left." If it matches nothing, the request is refused with `NOT_ENOUGH_SEATS`. A test fires ten simultaneous requests for five seats and asserts exactly five succeed.
+- **At most 5 tickets per person per event.** One request may ask for 1 to 5 tickets (`VALIDATION_ERROR` otherwise), and a user's confirmed bookings for one event may not add up to more than 5 (`TICKET_LIMIT_EXCEEDED`); cancelled bookings do not count. The check is one conditional atomic update on the user's tally for the event ("add N *only if* the total stays at 5 or less"), so simultaneous requests cannot get past it. The tally is started from any bookings that already exist, so no data migration is needed.
 - **Cancel exactly once.** Cancelling first claims the booking with an atomic "`confirmed` to `cancelled`" update. Only the request that wins gets to return the seats, so simultaneous cancels cannot return them twice. If returning the seats fails, the cancellation is undone.
 - **No transactions required.** Each rule is enforced by one single-document atomic operation (plus a compensating step on failure), so it works on a standalone MongoDB and on Atlas without replica-set transactions.
 - **Price snapshot.** A booking stores the unit price and total when it was made.
@@ -218,7 +220,7 @@ All endpoints are under `/api`. Send `Authorization: Bearer <token>` where the t
 
 **Search parameters** (`GET /events/search`, all optional): `name`, `venue` (partial, case-insensitive), `category`, `dateFrom`, `dateTo`, `minPrice`, `maxPrice`, `page` (default 1), `limit` (default 10, at most 100). Admins may also send `includePast=true` to include events that have already happened (other users get `403`).
 
-**Rules:** passwords need at least 8 characters; categories are `concert`, `conference`, `sports`, `theatre`; an event's date must be in the future; the price is 0 or more; seats are whole numbers of at least 1.
+**Rules:** passwords need at least 8 characters; a booking is for 1 to 5 tickets, and one person may hold at most 5 tickets per event; categories are `concert`, `conference`, `sports`, `theatre`; an event's date must be in the future; the price is 0 or more; seats are whole numbers of at least 1.
 
 **Examples**
 
@@ -243,7 +245,7 @@ Authorization: Bearer eyJhbGciOi…
 **Errors** always look like this:
 
 ```json
-{ "error": { "code": "NOT_ENOUGH_SEATS", "message": "Cannot book 99999 tickets: only 36 seats are left" } }
+{ "error": { "code": "NOT_ENOUGH_SEATS", "message": "Cannot book 4 tickets: only 3 seats are left" } }
 ```
 
 | Status | Codes |
@@ -252,7 +254,7 @@ Authorization: Bearer eyJhbGciOi…
 | 401 | `AUTHENTICATION_REQUIRED`, `INVALID_TOKEN`, `INVALID_CREDENTIALS` |
 | 403 | `FORBIDDEN` |
 | 404 | `EVENT_NOT_FOUND`, `BOOKING_NOT_FOUND`, `ROUTE_NOT_FOUND` |
-| 409 | `EMAIL_ALREADY_EXISTS`, `EVENT_CODE_ALREADY_EXISTS`, `NOT_ENOUGH_SEATS`, `EVENT_ALREADY_STARTED`, `EVENT_HAS_BOOKINGS`, `BOOKING_ALREADY_CANCELLED` |
+| 409 | `EMAIL_ALREADY_EXISTS`, `EVENT_CODE_ALREADY_EXISTS`, `NOT_ENOUGH_SEATS`, `TICKET_LIMIT_EXCEEDED`, `EVENT_ALREADY_STARTED`, `EVENT_HAS_BOOKINGS`, `BOOKING_ALREADY_CANCELLED` |
 | 500 | `INTERNAL_ERROR` |
 
 ## Testing and test report

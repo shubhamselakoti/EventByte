@@ -14,3 +14,5 @@ export function canCancel(booking, now = new Date()) {
 export function bookingReference(bookingId) {
   return bookingId.slice(-8).toUpperCase();
 }
+/** The most tickets one person may hold for one event, across all their bookings. (The API enforces it.) */
+export const MAX_TICKETS_PER_USER = 5;

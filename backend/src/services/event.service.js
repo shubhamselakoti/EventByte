@@ -4,6 +4,7 @@
 const mongoose = require('mongoose');
 const Event = require('../models/Event');
 const Booking = require('../models/Booking');
+const TicketTally = require('../models/TicketTally');
 const AppError = require('../utils/AppError');
 const { isDuplicateKeyError } = require('../utils/mongoErrors');
 const { eventNotFound } = require('../utils/errors');
@@ -151,6 +152,8 @@ async function deleteEvent(id) {
     );
   }
   await Event.deleteOne({ _id: id });
+  // With no confirmed bookings every tally is zero: they only described this event
+  await TicketTally.deleteMany({ event: id });
 }
 
 /**

@@ -13,6 +13,7 @@ import { QuantityStepper } from '../components/QuantityStepper';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { LoadingScreen } from '../components/LoadingScreen';
 import { CATEGORY_LABELS } from '../utils/categories';
+import { MAX_TICKETS_PER_USER } from '../utils/bookings';
 import { describeAvailability, formatEventDateTime, formatPrice } from '../utils/format';
 
 /** API error codes that mean the event's seats or start time changed under the user. */
@@ -39,7 +40,7 @@ export function EventDetailPage() {
 
   const [requestedTickets, setRequestedTickets] = useState(1);
   const [isBooking, setIsBooking] = useState(false);
-  const [bookingError, setBookingError] = useState('');
+  const [bookingError, setBookingError] = useState(null);
 
   if (isLoading) {
     return <LoadingScreen label="Loading event…" />;
@@ -78,17 +79,19 @@ export function EventDetailPage() {
 
   const { status, label } = describeAvailability(event);
   const blocked = BLOCKED[status];
-  // Never ask for more tickets than there are seats, even right after the seat count drops
-  const tickets = Math.min(requestedTickets, Math.max(1, event.availableSeats));
+  // Never ask for more tickets than there are seats (even right after the seat count drops)
+  // or than one person may hold
+  const maxTickets = Math.min(event.availableSeats, MAX_TICKETS_PER_USER);
+  const tickets = Math.min(requestedTickets, Math.max(1, maxTickets));
 
   const handleBook = async () => {
-    setBookingError('');
+    setBookingError(null);
     setIsBooking(true);
     try {
       const booking = await eventsApi.book(event.id, tickets);
       navigate('/booking-confirmed', { state: { booking } });
     } catch (bookingFailure) {
-      setBookingError(bookingFailure.message);
+      setBookingError(bookingFailure);
       setIsBooking(false);
       if (STALE_EVENT_CODES.includes(bookingFailure.code)) refresh();
     }
@@ -107,10 +110,13 @@ export function EventDetailPage() {
         <QuantityStepper
           label="Tickets"
           value={tickets}
-          max={event.availableSeats}
+          max={maxTickets}
           onChange={setRequestedTickets}
           disabled={isBooking}
         />
+      )}
+      {!blocked && (
+        <p className="-mt-3 text-sm text-ink/80">Up to {MAX_TICKETS_PER_USER} tickets per person for this event.</p>
       )}
 
     {!blocked && (
@@ -122,7 +128,12 @@ export function EventDetailPage() {
         </div>
       )}
 
-      <ErrorAlert message={bookingError} />
+      <ErrorAlert message={bookingError?.message} />
+      {bookingError?.code === 'TICKET_LIMIT_EXCEEDED' && (
+        <Link to="/my-bookings" className="-mt-3 font-semibold text-cobalt underline-offset-4 hover:underline">
+          See my bookings
+        </Link>
+      )}
 
       <div>
         <button
