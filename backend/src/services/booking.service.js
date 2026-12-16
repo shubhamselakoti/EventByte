@@ -119,10 +119,6 @@ async function reservationFailure(eventId, tickets, now) {
  * MongoDB deployment, so no replica set or transaction is needed.
  */
 async function reserveSeats(eventId, tickets) {
-  if (!mongoose.isValidObjectId(eventId)) {
-    throw eventNotFound();
-  }
-
   const now = new Date();
   const event = await Event.findOneAndUpdate(
     { _id: eventId, date: { $gt: now }, availableSeats: { $gte: tickets } },
