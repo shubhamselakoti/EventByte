@@ -1,8 +1,8 @@
 # Test Report
 
 **Project:** EventByte, Event Ticket Booking System
-**Generated:** 12 December 2026, from the code in this repository
-**Result: all 445 automated tests pass** (169 backend + 276 frontend), with linting clean and the production build succeeding.
+**Generated:** 16 December 2026, from the code in this repository
+**Result: all 459 automated tests pass** (180 backend + 279 frontend), with linting clean and the production build succeeding.
 
 ## 1. Summary
 
@@ -10,12 +10,12 @@
 |---|---|---|
 | Test framework | Jest 30 + Supertest | Vitest + React Testing Library + user-event (jsdom) |
 | Database / network | Throwaway in-memory MongoDB (`mongodb-memory-server`) | Network layer replaced by test doubles |
-| Test files | 33 | 29 |
-| Tests | **169 passed**, 0 failed | **276 passed**, 0 failed |
-| Statement coverage | 99.17% | 98.54% |
-| Branch coverage | 93.33% | 96.17% |
+| Test files | 34 | 29 |
+| Tests | **180 passed**, 0 failed | **279 passed**, 0 failed |
+| Statement coverage | 99.02% | 98.55% |
+| Branch coverage | 92.02% | 96.21% |
 | Function coverage | 100% | 97% |
-| Line coverage | 99.15% | 98.36% |
+| Line coverage | 99.24% | 98.36% |
 
 ## 2. How to reproduce
 
@@ -41,19 +41,19 @@ Backend tests exercise the real Express app through HTTP (Supertest) against a r
 
 ## 4. What is tested
 
-### Backend (169 tests)
+### Backend (180 tests)
 
 - **Authentication:** registration (validation, duplicate email, role in the request ignored), login (same error for unknown email and wrong password), `GET /auth/me`, token problems, admin creation script.
 - **Authorisation:** admin-only endpoints refuse normal users and anonymous callers.
 - **Events:** create (validation, duplicate code, uppercase normalisation), list, get by id, search (every filter, combinations, paging, regex characters treated literally, admin-only `includePast`), update (strict fields, duplicate code), delete (refused while confirmed bookings exist), add seats (including simultaneous additions).
-- **Bookings:** booking rules (event not started, enough seats, price snapshot, malformed ids), **concurrent bookings never oversell**, listing a user's own bookings, cancelling (owner only, once only, not after the event starts, seats returned exactly once, **concurrent cancels**), failure handling that puts seats back.
+- **Bookings:** booking rules (event not started, enough seats, price snapshot, malformed ids), **concurrent bookings never oversell**, **at most 5 tickets per user per event** (per request and in total, cancelled bookings not counted, per event and per user, older bookings counted, simultaneous requests), listing a user's own bookings, cancelling (owner only, once only, not after the event starts, seats returned exactly once, **concurrent cancels**), failure handling that puts seats back.
 - **Platform:** consistent error format (including malformed JSON and unknown routes), CORS (allowed and refused origins, trailing slash), health check, start-up configuration checks.
 
-### Frontend (276 tests)
+### Frontend (279 tests)
 
 - **Logic:** price/date/availability formatting, filter parsing and conversion, form validation and request building, booking rules, API client behaviour.
 - **Components:** ticket layout and seat meter, event and booking cards, quantity stepper, confirmation dialog (focus trap, Escape, focus return), navigation, route guards.
-- **Screens:** home, register, login, events (loading, empty, error, filters, paging), event details and booking (including a seat shortage while booking), booking confirmation, My bookings and cancelling, admin dashboard (edit, add seats, delete with confirmation), create/edit event form, and routing by login and role.
+- **Screens:** home, register, login, events (loading, empty, error, filters, paging), event details and booking (including a seat shortage while booking, and the 5-ticket limit per person), booking confirmation, My bookings and cancelling, admin dashboard (edit, add seats, delete with confirmation), create/edit event form, and routing by login and role.
 
 ## 5. Per-file results
 
@@ -75,6 +75,7 @@ Backend tests exercise the real Express app through HTTP (Supertest) against a r
 | `integration/bookings.concurrency.test.js` | 2 |
 | `integration/bookings.create.test.js` | 6 |
 | `integration/bookings.failure.test.js` | 1 |
+| `integration/bookings.limit.test.js` | 11 |
 | `integration/bookings.mine.test.js` | 4 |
 | `integration/bookings.rules.test.js` | 9 |
 | `integration/cors.test.js` | 3 |
@@ -94,7 +95,7 @@ Backend tests exercise the real Express app through HTTP (Supertest) against a r
 | `integration/health.test.js` | 1 |
 | `unit/config/env.test.js` | 9 |
 | `unit/middleware/authorize.test.js` | 4 |
-| **Total** | **169** |
+| **Total** | **180** |
 
 ### Frontend (Vitest)
 
@@ -113,7 +114,7 @@ Backend tests exercise the real Express app through HTTP (Supertest) against a r
 | `context/AuthProvider.test.jsx` | 8 |
 | `pages/AdminDashboardPage.test.jsx` | 20 |
 | `pages/BookingConfirmationPage.test.jsx` | 4 |
-| `pages/EventDetailPage.test.jsx` | 12 |
+| `pages/EventDetailPage.test.jsx` | 15 |
 | `pages/EventFormPage.test.jsx` | 13 |
 | `pages/EventsPage.test.jsx` | 17 |
 | `pages/HomePage.test.jsx` | 7 |
@@ -129,7 +130,7 @@ Backend tests exercise the real Express app through HTTP (Supertest) against a r
 | `utils/eventForm.test.js` | 23 |
 | `utils/formValidators.test.js` | 14 |
 | `utils/format.test.js` | 16 |
-| **Total** | **276** |
+| **Total** | **279** |
 
 ## 6. Coverage
 
@@ -139,10 +140,11 @@ Backend tests exercise the real Express app through HTTP (Supertest) against a r
 ------------------------|---------|----------|---------|---------|-------------------
 File                    | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
 ------------------------|---------|----------|---------|---------|-------------------
-All files               |   99.17 |    93.33 |     100 |   99.15 |                   
+All files               |   99.02 |    92.02 |     100 |   99.24 |                   
  src                    |     100 |       50 |     100 |     100 |                   
   app.js                |     100 |       50 |     100 |     100 | 19                
  src/config             |     100 |       95 |     100 |     100 |                   
+  bookingRules.js       |     100 |      100 |     100 |     100 |                   
   env.js                |     100 |       95 |     100 |     100 | 14                
  src/controllers        |     100 |      100 |     100 |     100 |                   
   auth.controller.js    |     100 |      100 |     100 |     100 |                   
@@ -157,15 +159,16 @@ All files               |   99.17 |    93.33 |     100 |   99.15 |
  src/models             |     100 |      100 |     100 |     100 |                   
   Booking.js            |     100 |      100 |     100 |     100 |                   
   Event.js              |     100 |      100 |     100 |     100 |                   
+  TicketTally.js        |     100 |      100 |     100 |     100 |                   
   User.js               |     100 |      100 |     100 |     100 |                   
  src/routes             |     100 |      100 |     100 |     100 |                   
   auth.routes.js        |     100 |      100 |     100 |     100 |                   
   booking.routes.js     |     100 |      100 |     100 |     100 |                   
   event.routes.js       |     100 |      100 |     100 |     100 |                   
- src/services           |   98.51 |    94.73 |     100 |    98.4 |                   
+ src/services           |   98.27 |       92 |     100 |   98.75 |                   
   auth.service.js       |      96 |    83.33 |     100 |      96 | 36                
-  booking.service.js    |     100 |      100 |     100 |     100 |                   
-  event.service.js      |   98.43 |    93.93 |     100 |   98.14 | 54                
+  booking.service.js    |   98.79 |    91.66 |     100 |     100 | 51,77,226         
+  event.service.js      |   98.48 |    93.93 |     100 |   98.21 | 55                
  src/utils              |   97.36 |       80 |     100 |   97.29 |                   
   AppError.js           |     100 |      100 |     100 |     100 |                   
   errors.js             |     100 |      100 |     100 |     100 |                   
@@ -188,7 +191,9 @@ Not covered, and why:
 |---|---|
 | `app.js` line 19, `env.js` line 14 | The default-value branch used when `CLIENT_URL` or the environment source is not provided; tests always provide one |
 | `validate.js` line 19 | The branch for a request with no body at all |
-| `auth.service.js` line 36, `event.service.js` line 54 | Re-throwing an unexpected database error that is not a duplicate key |
+| `auth.service.js` line 36, `event.service.js` line 55, `booking.service.js` line 77 | Re-throwing an unexpected database error that is not a duplicate key |
+| `booking.service.js` line 51 | The fallback for a refused ticket claim when the user's tally has disappeared in the meantime (only possible if its event is deleted at that moment) |
+| `booking.service.js` line 226 | Undoing a cancellation when giving the tickets back to the user's allowance itself fails (the test for a failed cancellation breaks the seat update, which comes after it) |
 | `token.js` line 13 | The guard that refuses to sign a token when `JWT_SECRET` is missing (start-up configuration checks already stop the server first) |
 
 `server.js`, `config/db.js` and the `scripts/` folder are excluded from coverage because they are start-up wiring; they are verified by running them (see section 7).
@@ -199,7 +204,7 @@ Not covered, and why:
 -------------------|---------|----------|---------|---------|-------------------
 File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
 -------------------|---------|----------|---------|---------|-------------------
-All files          |   98.54 |    96.17 |      97 |   98.36 |                   
+All files          |   98.55 |    96.21 |      97 |   98.36 |                   
  src               |     100 |      100 |     100 |     100 |                   
   App.jsx          |     100 |      100 |     100 |     100 |                   
  src/components    |      98 |    97.72 |   97.95 |   97.72 |                   
@@ -231,10 +236,10 @@ All files          |   98.54 |    96.17 |      97 |   98.36 |
   ...ventSearch.js |     100 |    66.66 |     100 |     100 | 24-27             
  src/layouts       |     100 |      100 |     100 |     100 |                   
   AppLayout.jsx    |     100 |      100 |     100 |     100 |                   
- src/pages         |     100 |    97.74 |     100 |     100 |                   
+ src/pages         |     100 |    97.79 |     100 |     100 |                   
   ...boardPage.jsx |     100 |    94.73 |     100 |     100 | 103,245           
   ...ationPage.jsx |     100 |      100 |     100 |     100 |                   
-  ...etailPage.jsx |     100 |    96.15 |     100 |     100 | 157               
+  ...etailPage.jsx |     100 |    96.66 |     100 |     100 | 168               
   ...tFormPage.jsx |     100 |      100 |     100 |     100 |                   
   EventsPage.jsx   |     100 |      100 |     100 |     100 |                   
   HomePage.jsx     |     100 |      100 |     100 |     100 |                   
